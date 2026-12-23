@@ -9,7 +9,7 @@ HTML, CSS e moduli JavaScript senza build. Dati e accesso su Firebase.
 npm start
 ```
 
-Con `firebaseConfig = null` in `docs/js/firebase-config.js` parte la versione di prova, con giocatori finti.
+Aggiungi `?prova` in fondo all'indirizzo per la versione con giocatori finti, che non tocca Firebase.
 
 ## Metterla online
 

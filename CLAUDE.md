@@ -16,7 +16,9 @@ Webapp di sfide a minigiochi con classifica. Una sfida ha: giochi scelti, apertu
 
 ## Stato al 23 dicembre 2026
 - Provato: test di `core`, flusso completo in modalità prova su desktop e telefono (browser automatico).
-- MAI provato: accesso Google, `store-firebase.js` su un progetto vero, `firestore.rules` (né compilate né testate).
+- Firebase: progetto `testa-a-testa-2fc9a` (piano Spark), Firestore a europe-west8, regole pubblicate dalla console (compilate senza errori) e app web registrata.
+- DA PROVARE: accesso Google, `store-firebase.js` con due account veri, test di `firestore.rules` con l'emulatore.
+- `?prova` nell'indirizzo forza la modalità prova.
 
 ## Prossimi passi
 1. `npm install`, `npm test`, `npm run test:rules` (serve Java) e correggere ciò che emerge.
