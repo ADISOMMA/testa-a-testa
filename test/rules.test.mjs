@@ -42,3 +42,14 @@ test('scelta: solo al proprio turno, mai il proprio, penultimo obbligato', async
   await assertSucceeds(pick('cleo', 'cleo', 'ada'));
   await assertSucceeds(getDoc(doc(db('ada'), 'events/E2')));
 });
+
+test('classifica di sempre: solo la propria riga e solo se migliora', async () => {
+  const mine = doc(db('ada'), 'records/quiz/scores/ada'), row = (score, ms) => ({ name: 'Ada L.', score, ms, rank: score * 10000000 - ms, at: serverTimestamp() });
+  await assertSucceeds(setDoc(mine, row(60, 5000)));
+  await assertFails(setDoc(mine, row(50, 5000)));
+  await assertFails(setDoc(mine, { ...row(70, 5000), rank: 999999999999 }));
+  await assertSucceeds(setDoc(mine, row(60, 4000)));
+  await assertFails(setDoc(doc(db('eva'), 'records/quiz/scores/ada'), row(100, 1)));
+  await assertSucceeds(getDocs(collection(db('eva'), 'records/quiz/scores')));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'records/quiz/scores')));
+});

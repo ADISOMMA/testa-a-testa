@@ -37,6 +37,7 @@ Esegui `test:rules` prima di invitare qualcuno: sono i controlli su chi può leg
 ## Limiti noti
 
 - I punteggi li calcola il browser. Le regole impediscono di giocare due volte, di cambiare un punteggio salvato e di scrivere quelli altrui, ma chi sa usare la console può dichiarare 100 al proprio unico tentativo. Per evitarlo servono controlli lato server (Cloud Functions, piano Blaze).
+- Anche la classifica di sempre dei singoli giochi si fida del punteggio calcolato dal browser.
 - La partita ufficiale è uguale per tutti, così è equa. Chi ha già giocato può però passare le risposte.
 - L'interfaccia nasconde chi ha portato ogni regalo fino alla fine, ma il dato è leggibile da un partecipante che ispeziona il database.
 

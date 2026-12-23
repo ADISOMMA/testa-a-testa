@@ -26,6 +26,19 @@ export function rngFrom(text) {
   return { next, int, shuffle, pick: (list) => list[int(0, list.length - 1)] };
 }
 
+/** I testi scritti dalle persone passano da qui prima di finire nell'HTML. */
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Nella classifica di sempre, aperta a tutti, il cognome resta solo come iniziale. */
+export function shortName(name) {
+  const [first = '', ...rest] = String(name ?? '').trim().split(/\s+/);
+  const last = rest.at(-1);
+  return (first ? first.slice(0, 30) + (last ? ` ${[...last][0].toUpperCase()}.` : '') : 'Senza nome');
+}
+/** Un numero solo per ordinare: prima i punti, a parità il tempo più breve. Lo stesso calcolo è in firestore.rules. */
+export const recordRank = (score, ms) => score * 10000000 - ms;
+export const recordMs = (ms) => Math.max(0, Math.min(3600000, Math.round(ms)));
+
 export const clamp = (n, min = 0, max = 100) => Math.min(max, Math.max(min, n));
 
 export function randomCode(length = 8) {

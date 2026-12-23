@@ -1,5 +1,5 @@
 // Cornice comune dei minigiochi: regole, timer, tentativo ufficiale, risultato.
-import { rngFrom, randomCode } from './core.js';
+import { rngFrom, randomCode, esc } from './core.js';
 import { icon } from './icons.js';
 import { nameFor } from './games/index.js';
 
@@ -36,8 +36,24 @@ export function mount(game, { el, bar, seed, theme = 'natale', onDone }) {
 
 const box = document.querySelector('#game');
 
-/** official: { seed, start(), finish(score, ms) } oppure null se si può solo provare. */
-export function openGame(game, theme, official) {
+const time = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
+async function showRecords(spot, records) {
+  if (!spot) return;
+  try {
+    const { top, mine } = await records.load();
+    const row = (r, place) => `<li class="${mine && r.uid === mine.uid ? 'me' : ''}"><span class="n">${place}</span><span class="who">${esc(r.name)}<small>${time(r.ms)}</small></span><span class="pts">${Number(r.score)}</span></li>`;
+    spot.innerHTML = `<h3>I migliori di sempre</h3>${top.length ? `<ol class="rank">${top.map((r, i) => row(r, i + 1)).join('')}${mine && mine.place > top.length ? row(mine, mine.place) : ''}</ol>` : '<p class="small">Ancora nessun risultato: il primo posto è libero.</p>'}`;
+  } catch (err) {
+    console.error(err);
+    spot.innerHTML = '<p class="small">Non riesco a caricare la classifica di sempre. Riprova tra poco.</p>';
+  }
+}
+
+/**
+ * official: { seed, start(), finish(score, ms) } oppure null se il tentativo della sfida non c'è più.
+ * records: { load(), save(score, ms) }, la classifica di sempre del gioco.
+ */
+export function openGame(game, theme, official, records) {
   const title = nameFor(game, theme);
   let stop = null, live = false;
   const shell = (body, exit) => {
@@ -57,8 +73,10 @@ export function openGame(game, theme, official) {
 
   const intro = () => {
     shell(`<div class="pane">${icon(game.icon, 'width="84"')}<p>${game.rules}</p>
-      ${official ? '<p><b>Hai un solo tentativo per la classifica.</b> Puoi provare quante volte vuoi, con una partita diversa ogni volta.</p>' : ''}
-      <div class="row">${official ? '<button class="main" id="vero">Gioca per la classifica</button>' : ''}<button class="soft" id="prova">Fai una prova</button></div><p class="error" role="alert"></p></div>`, 'Chiudi');
+      ${official ? '<p><b>Hai un solo tentativo per la sfida.</b> Le partite libere non lo consumano.</p>' : ''}
+      <p>Nelle partite libere giochi quante volte vuoi, ogni volta in modo diverso. Non cambiano la sfida, ma il tuo risultato migliore entra nella classifica di sempre, aperta a tutti.</p>
+      <div class="row">${official ? '<button class="main" id="vero">Gioca per la sfida</button>' : ''}<button class="soft" id="prova">Partita libera</button></div><p class="error" role="alert"></p><section class="best"></section></div>`, 'Chiudi');
+    showRecords(box.querySelector('.best'), records);
     box.querySelector('#prova').onclick = () => run(false);
     if (official) box.querySelector('#vero').onclick = async (e) => {
       e.target.disabled = true;
@@ -78,8 +96,12 @@ export function openGame(game, theme, official) {
     });
   };
   const result = async (forReal, score, text, ms) => {
-    shell(`<div class="pane"><p class="score">${score}</p><p class="count">${text}</p><p class="count small" id="stato">${forReal ? 'Salvo il punteggio...' : 'Era una prova: non cambia la classifica.'}</p>
-      <div class="row" style="justify-content:center">${forReal ? '' : '<button class="soft" id="ancora">Un\'altra prova</button>'}${!forReal && official ? '<button class="main" id="ora">Vai alla partita vera</button>' : ''}<button class="${forReal ? 'main' : 'soft'}" id="fine">Torna alla sfida</button></div></div>`, 'Chiudi');
+    shell(`<div class="pane"><p class="score">${score}</p><p class="count">${text}</p><p class="count" id="record" role="status"></p><p class="count small" id="stato">${forReal ? 'Salvo il punteggio...' : 'Partita libera: la sfida non cambia.'}</p>
+      <div class="row" style="justify-content:center">${forReal ? '' : '<button class="soft" id="ancora">Rigioca</button>'}${!forReal && official ? '<button class="main" id="ora">Gioca per la sfida</button>' : ''}<button class="${forReal ? 'main' : 'soft'}" id="fine">Torna alla sfida</button></div><section class="best"></section></div>`, 'Chiudi');
+    const spot = box.querySelector('.best'), note = box.querySelector('#record');
+    records.save(score, ms).then((isNew) => { if (isNew) note.textContent = 'Nuovo record personale!'; })
+      .catch((err) => { console.error(err); note.textContent = 'Il record non è stato salvato.'; })
+      .finally(() => { if (spot.isConnected) showRecords(spot, records); });
     box.querySelector('#fine').onclick = close;
     if (!forReal) {
       box.querySelector('#ancora').onclick = () => run(false);

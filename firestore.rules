@@ -9,6 +9,22 @@ service cloud.firestore {
       allow read, write: if signedIn() && me() == uid;
     }
 
+    // Classifica di sempre dei singoli giochi: la vede chiunque sia entrato, ognuno scrive solo la propria riga e solo se migliora.
+    match /records/{game}/scores/{uid} {
+      function validRecord(d) {
+        return d.keys().hasOnly(['name', 'score', 'ms', 'rank', 'at'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+          && d.score is int && d.score > 0 && d.score <= 100
+          && d.ms is int && d.ms >= 0 && d.ms <= 3600000
+          && d.rank == d.score * 10000000 - d.ms
+          && d.at == request.time;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && me() == uid && game.matches('[a-z]{1,20}') && validRecord(request.resource.data);
+      allow update: if signedIn() && me() == uid && validRecord(request.resource.data) && request.resource.data.rank > resource.data.rank;
+      allow delete: if signedIn() && me() == uid;
+    }
+
     match /events/{code} {
       function ev() { return get(/databases/$(db)/documents/events/$(code)).data; }
       function isMember() { return signedIn() && exists(/databases/$(db)/documents/events/$(code)/players/$(me())); }

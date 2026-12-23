@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rngFrom, ranking, pickState, openings, isOver } from '../docs/js/core.js';
+import { rngFrom, ranking, pickState, openings, isOver, shortName, recordRank, esc } from '../docs/js/core.js';
 import { judge, makeSeries, normalize, press } from '../docs/js/games/mente.js';
 import { mark, makeSudoku, countSudoku, makeField, around, mergeBoard, makeWires, litTiles, makeSum } from '../docs/js/games/extra.js';
 import { TRIPLES, compute, makePyramid, ropeBeats, CAKES, share, makeCrowd } from '../docs/js/games/party.js';
@@ -123,4 +123,11 @@ test('party: piramidi risolvibili, corda saltabile, tagli e folla coerenti', () 
   }
   Object.values(CAKES).forEach((k) => { assert.equal(Math.round(share(k, 1)), 100); assert.equal(share(k, 0), 0); });
   assert.equal(Math.round(share(CAKES.tronchetto, 0.3)), 30);
+});
+
+test('classifica di sempre: ordine e nomi accorciati', () => {
+  assert.ok(recordRank(80, 3600000) > recordRank(79, 0));
+  assert.ok(recordRank(80, 1000) > recordRank(80, 2000));
+  assert.equal(shortName('Ada Maria Rossi'), 'Ada R.'); assert.equal(shortName(' Ada '), 'Ada'); assert.equal(shortName(null), 'Senza nome');
+  assert.equal(esc('<b>"'), '&lt;b&gt;&quot;');
 });

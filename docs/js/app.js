@@ -1,5 +1,5 @@
 import { openStore } from './store.js';
-import { ranking, pickState, openings, isOver } from './core.js';
+import { ranking, pickState, openings, isOver, esc } from './core.js';
 import { GAMES, gameById, nameFor } from './games/index.js';
 import { icon } from './icons.js';
 import { openGame } from './play.js';
@@ -7,7 +7,6 @@ import { NAME } from './brand.js';
 
 document.title = NAME;
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet'), toastEl = document.querySelector('#toast');
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ms) => new Date(ms).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const dayOf = (ms) => new Date(ms).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
 const look = (theme) => { document.body.dataset.look = theme ?? 'natale'; };
@@ -48,7 +47,7 @@ async function home() {
       ${events.length ? `<ul class="events">${events.map((e) => `<li><button data-do="open" data-code="${esc(e.code)}">${esc(e.name)}</button></li>`).join('')}</ul>` : '<p class="gap">Non partecipi ancora a nessuna sfida. Creane una o entra con un codice.</p>'}
       <form class="join" id="join"><input id="codice" aria-label="Codice o link della sfida" placeholder="Codice o link" autocomplete="off"><button class="main">Entra</button></form>
       ${store.demo ? '' : `<p class="gap"></p><p class="small">Sei ${esc(user.name)}. <button class="link" data-do="logout">Esci</button></p>`}` : '<h2>Hai ricevuto un invito?</h2><p>Entra con Google e ti ritrovi subito nella sfida.</p>'}</section>
-      <section><h2>Come funziona</h2><ol class="how"><li>Scegli i minigiochi e manda il link a chi vuoi.</li><li>Decidi se aprirli tutti insieme o uno al giorno, con o senza una data di fine.</li><li>Ognuno ha un solo tentativo valido per gioco, e tutte le prove che vuole.</li><li>La classifica decide chi vince. Se fate uno scambio di regali, decide anche chi sceglie prima.</li></ol></section></div>`;
+      <section><h2>Come funziona</h2><ol class="how"><li>Scegli i minigiochi e manda il link a chi vuoi.</li><li>Decidi se aprirli tutti insieme o uno al giorno, con o senza una data di fine.</li><li>Ognuno ha un solo tentativo valido per gioco. Le partite libere non cambiano la sfida, ma valgono per la classifica di sempre di quel gioco.</li><li>La classifica decide chi vince. Se fate uno scambio di regali, decide anche chi sceglie prima.</li></ol></section></div>`;
 }
 
 /* ---------- Sfida ---------- */
@@ -96,7 +95,7 @@ function draw() {
     const winner = rank[0];
     const mine = attempts.filter((a) => a.uid === user.uid);
     const gift = gifts.find((g) => g.uid === user.uid);
-    return `<div class="wrap event"><section>${final ? `<div class="podium"><p class="turnline">${best ? (winner.uid === user.uid ? 'Hai vinto' : `Vince ${esc(winner.name)}`) : 'Nessuno ha fatto punti'}</p><p>La classifica è definitiva. I giochi restano aperti per le prove.</p></div>` : ''}<h2>${closed ? (final ? 'I giochi' : 'Tempo scaduto') : 'Apri un pacco e gioca'}</h2>${closed && !final ? `<p class="gap">I punteggi non cambiano più. Manca solo che ${owner ? 'tu apra' : 'chi organizza apra'} la scelta dei regali.</p>` : ''}
+    return `<div class="wrap event"><section>${final ? `<div class="podium"><p class="turnline">${best ? (winner.uid === user.uid ? 'Hai vinto' : `Vince ${esc(winner.name)}`) : 'Nessuno ha fatto punti'}</p><p>La classifica è definitiva. I giochi restano aperti per le partite libere.</p></div>` : ''}<h2>${closed ? (final ? 'I giochi' : 'Tempo scaduto') : 'Apri un pacco e gioca'}</h2>${closed && !final ? `<p class="gap">I punteggi non cambiano più. Manca solo che ${owner ? 'tu apra' : 'chi organizza apra'} la scelta dei regali.</p>` : ''}
       <div class="parcels">${event.games.map(gameById).filter(Boolean).sort((a, b) => event.opens[a.id] - event.opens[b.id]).map((g) => {
         const title = nameFor(g, event.theme), locked = event.opens[g.id] > Date.now() && event.phase === 'play';
         if (locked) return `<button class="parcel off" disabled>${icon('lucchetto')}<span class="tag"><b>Da scoprire</b><span>Si apre il ${dayOf(event.opens[g.id])}</span></span></button>`;
@@ -213,7 +212,7 @@ const actions = {
       seed: event.seed,
       start: () => store.startAttempt(at, game),
       finish: (score, ms) => store.finishAttempt(at, game, score, ms),
-    });
+    }, { load: () => store.records(game), save: (score, ms) => store.saveRecord(game, score, ms) });
   },
   reset: async ({ uid, game }) => { await attempt(() => store.resetAttempt(code, uid, game)); sheet.close(); toast('Tentativo restituito.'); },
   kick: ({ uid }) => ask('Rimuovere il partecipante?', 'Sparisce dalla classifica e dalla scelta dei regali. Con il link può iscriversi di nuovo.', 'Rimuovi', () => store.removePlayer(code, uid)),

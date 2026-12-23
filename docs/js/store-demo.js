@@ -1,5 +1,5 @@
 // Modalità prova: dati nel browser e cinque giocatori finti che giocano e scelgono da soli.
-import { rngFrom, randomCode, pickState, openings } from './core.js';
+import { rngFrom, randomCode, pickState, openings, recordRank, recordMs } from './core.js';
 import { GAMES } from './games/index.js';
 
 const KEY = 'testa-a-testa-2';
@@ -13,6 +13,13 @@ export function create() {
   const user = { uid: 'me', name: 'Tu' };
   const watchers = new Map();
   let timer;
+
+  let mine = {};
+  try { mine = JSON.parse(localStorage.getItem(`${KEY}-record`)) || {}; } catch { /* nessun record salvato */ }
+  const board = (game) => [
+    ...BOTS.map(([uid, name, skill]) => { const r = rngFrom(`record${uid}${game}`); return { uid, name, score: Math.max(20, Math.min(100, skill + r.int(-12, 26))), ms: r.int(20000, 90000) }; }),
+    ...(mine[game] ? [{ uid: 'me', name: 'Tu', ...mine[game] }] : []),
+  ].sort((a, b) => recordRank(b.score, b.ms) - recordRank(a.score, a.ms));
 
   const blank = (code, d) => ({
     event: { code, owner: 'me', phase: 'play', order: [], picks: {}, seed: randomCode(12), createdAt: Date.now(), ...d },
@@ -72,6 +79,17 @@ export function create() {
     async resetAttempt(code, uid, game) { data[code].attempts = data[code].attempts.filter((a) => a.game !== game); changed(code); },
     async setGift(code, clue) { data[code].clue = clue; changed(code); },
     async pick(code, uid, gift) { data[code].event.picks[uid] = gift; changed(code); },
+    async saveRecord(game, score, time) {
+      const ms = recordMs(time), old = mine[game];
+      if (score <= 0 || (old && recordRank(score, ms) <= recordRank(old.score, old.ms))) return false;
+      mine[game] = { score, ms };
+      try { localStorage.setItem(`${KEY}-record`, JSON.stringify(mine)); } catch { /* resta solo in questa pagina */ }
+      return true;
+    },
+    async records(game) {
+      const all = board(game), at = all.findIndex((r) => r.uid === 'me');
+      return { top: all.slice(0, 10), mine: at < 0 ? null : { ...all[at], place: at + 1 } };
+    },
     async removePlayer() { throw new Error('I giocatori di prova non si possono rimuovere.'); },
   };
 }
