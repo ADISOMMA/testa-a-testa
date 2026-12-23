@@ -1,4 +1,4 @@
-# Sfidario
+# Testa a testa
 
 Webapp di sfide a minigiochi con classifica. Una sfida ha: giochi scelti, apertura tutti insieme o uno al giorno (`daily`, date in `opens`), scadenza facoltativa (`deadline: 0` = nessuna), tema (`natale` o `neutro`) e scambio di regali facoltativo (`swap`). Secret Santa e calendario dell'Avvento sono solo combinazioni di queste opzioni. Interfaccia e commenti in italiano.
 

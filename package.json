@@ -1,12 +1,12 @@
 {
-  "name": "sfidario",
+  "name": "testa-a-testa",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "npx --yes serve docs",
     "test": "node --test test/core.test.mjs",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-sfidario \"node --test test/rules.test.mjs\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-testa-a-testa \"node --test test/rules.test.mjs\"",
     "deploy": "firebase deploy --only hosting,firestore:rules"
   },
   "devDependencies": {

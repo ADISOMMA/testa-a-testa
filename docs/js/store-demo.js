@@ -2,7 +2,7 @@
 import { rngFrom, randomCode, pickState, openings } from './core.js';
 import { GAMES } from './games/index.js';
 
-const KEY = 'sfidario-2';
+const KEY = 'testa-a-testa-2';
 const BOTS = [['nina', 'Nina', 78], ['tommaso', 'Tommaso', 64], ['giulia', 'Giulia', 71], ['pietro', 'Pietro', 45], ['marta', 'Marta', 58]];
 const CLUES = ['Fa rumore solo se lo scuoti', 'Meglio non lasciarlo al sole', 'Serve soprattutto la domenica', 'È più utile di quanto sembri', 'Se lo apri a tavola, finisce subito'];
 const DAY = 86400000;

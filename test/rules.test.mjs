@@ -9,7 +9,7 @@ const db = (uid) => env.authenticatedContext(uid).firestore();
 const event = (extra = {}) => ({ name: 'Prova', budget: '', deadline: Date.now() + 1e6, start: 0, opens: { quiz: 0, luci: Date.now() + 1e6 }, daily: false, swap: true, theme: 'natale', games: ['quiz', 'luci'], owner: 'ada', phase: 'play', order: [], picks: {}, seed: 'x', ...extra });
 const start = (uid) => ({ uid, game: 'quiz', status: 'started', score: 0, ms: 0, startedAt: serverTimestamp() });
 
-before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-sfidario', firestore: { rules: readFileSync('firestore.rules', 'utf8') } }); });
+before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-testa-a-testa', firestore: { rules: readFileSync('firestore.rules', 'utf8') } }); });
 after(() => env?.cleanup());
 
 test('iscrizione, tentativo unico e punteggi validi', async () => {

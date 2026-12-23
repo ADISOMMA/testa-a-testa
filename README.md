@@ -1,4 +1,4 @@
-# Sfidario
+# Testa a testa
 
 Sfide a minigiochi con classifica. Chi organizza sceglie i giochi, li apre tutti insieme o uno al giorno, con o senza scadenza, e può chiudere con uno scambio di regali in ordine di classifica.
 HTML, CSS e moduli JavaScript senza build. Dati e accesso su Firebase.

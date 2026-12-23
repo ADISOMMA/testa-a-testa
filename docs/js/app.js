@@ -3,7 +3,9 @@ import { ranking, pickState, openings, isOver } from './core.js';
 import { GAMES, gameById, nameFor } from './games/index.js';
 import { icon } from './icons.js';
 import { openGame } from './play.js';
+import { NAME } from './brand.js';
 
+document.title = NAME;
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet'), toastEl = document.querySelector('#toast');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (ms) => new Date(ms).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -39,7 +41,7 @@ async function home() {
   const my = ++visit;
   const events = user ? (await attempt(() => store.listEvents())) || [] : [];
   if (my !== visit) return;
-  app.innerHTML = `<header class="hero"><div class="wrap"><div class="copy"><h1>Sfidario</h1>
+  app.innerHTML = `<header class="hero"><div class="wrap"><div class="copy"><h1>${NAME}</h1>
     <p>Crea la tua sfida a minigiochi, invita chi vuoi e guarda chi arriva in cima. Per una serata, un calendario dell'Avvento o un Secret Santa in cui chi vince sceglie per primo.</p>
     ${user ? '<button class="main" data-do="new">Crea una sfida</button>' : '<button class="main" data-do="login">Entra con Google</button>'}</div>${tree()}</div></header>${notice()}
     <div class="wrap home"><section>${user ? `<h2>Le tue sfide</h2>
