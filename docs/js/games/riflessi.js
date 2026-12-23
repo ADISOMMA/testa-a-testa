@@ -3,7 +3,7 @@ import { clamp } from '../core.js';
 import { iconImage } from '../icons.js';
 
 /** Canvas 360x480 con simulazione a passo fisso: stessa velocità a 60, 90 o 120 Hz. */
-function stage(ctx, step, draw) {
+export function stage(ctx, step, draw) {
   ctx.el.innerHTML = '<p class="count" role="status"></p><canvas class="stage"></canvas>';
   const canvas = ctx.el.querySelector('canvas'), g = canvas.getContext('2d');
   const ratio = Math.min(2, devicePixelRatio || 1);
@@ -19,7 +19,7 @@ function stage(ctx, step, draw) {
   requestAnimationFrame(frame);
   return { canvas, label: ctx.el.querySelector('.count') };
 }
-function sky(g) {
+export function sky(g) {
   g.fillStyle = '#25406b'; g.fillRect(0, 0, 360, 480);
   g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(290, 70, 26, 0, 7); g.fill();
   g.fillStyle = 'rgba(255,255,255,.7)';

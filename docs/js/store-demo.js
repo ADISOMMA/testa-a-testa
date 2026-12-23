@@ -23,7 +23,7 @@ export function create() {
     const midnight = new Date().setHours(0, 0, 0, 0);
     data = {
       REGA2345: make('REGA2345', { name: 'Secret Santa degli amici', theme: 'natale', swap: true, daily: false, start: Date.now(), deadline: Date.now() + 2 * DAY, budget: '15 euro', games: ['renna', 'quiz', 'memoria', 'cassaforte', 'regali', 'indovinelli', 'ghiaccio', 'luci'] }),
-      CANE2345: make('CANE2345', { name: 'Un gioco al giorno fino all\'Epifania', theme: 'natale', swap: false, daily: true, start: midnight - 2 * DAY, deadline: midnight + 15 * DAY, games: GAMES.map((g) => g.id) }),
+      CANE2345: make('CANE2345', { name: 'Un gioco al giorno fino all\'Epifania', theme: 'natale', swap: false, daily: true, start: midnight - 2 * DAY, deadline: midnight + 15 * DAY, games: GAMES.slice(0, 15).map((g) => g.id) }),
       SFDA2345: make('SFDA2345', { name: 'Sfida dell\'ufficio', theme: 'neutro', swap: false, daily: false, start: Date.now(), games: ['quiz', 'riflessi', 'serie', 'anagrammi', 'cronometro', 'puzzle'] }),
     };
   }

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rngFrom, ranking, pickState, openings, isOver } from '../docs/js/core.js';
 import { judge, makeSeries, normalize, press } from '../docs/js/games/mente.js';
+import { mark, makeSudoku, countSudoku, makeField, around, mergeBoard, makeWires, litTiles, makeSum } from '../docs/js/games/extra.js';
+import { TRIPLES, compute, makePyramid, ropeBeats, CAKES, share, makeCrowd } from '../docs/js/games/party.js';
+import { GAMES } from '../docs/js/games/index.js';
 import { makeIce, solveIce } from '../docs/js/games/occhio.js';
 
 test('stesso seme, stessa partita', () => {
@@ -70,4 +73,54 @@ test('senza scadenza non finisce da sola', () => {
   assert.equal(isOver({ phase: 'play', deadline: 0 }), false);
   assert.equal(isOver({ phase: 'play', deadline: 1 }), true);
   assert.equal(isOver({ phase: 'done', deadline: 0 }), true);
+});
+
+test('giochi: identificativi unici, dentro il limite delle regole', () => {
+  assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
+  assert.ok(GAMES.length <= 30);
+  GAMES.forEach((g) => assert.ok(g.name && g.rules && g.kind && g.icon && g.play, g.id));
+});
+
+test('parola nascosta: i doppioni non vengono contati due volte', () => {
+  assert.deepEqual(mark('palla', 'lilla'), [0, 0, 2, 2, 2]);
+  assert.deepEqual(mark('gatto', 'tetto'), [0, 0, 2, 2, 2]);
+  assert.deepEqual(mark('renna', 'nanna'), [0, 0, 2, 2, 2]);
+  assert.deepEqual(mark('treno', 'notte'), [1, 1, 1, 0, 1]);
+});
+
+test('sudoku con una sola soluzione, campo e fili sempre validi', () => {
+  for (let i = 0; i < 25; i++) {
+    const r = rngFrom(`e${i}`), { solution, start } = makeSudoku(r);
+    assert.equal(countSudoku([...solution]), 1);
+    assert.equal(countSudoku([...start]), 1);
+    assert.ok(start.every((v, k) => !v || v === solution[k]));
+    for (let k = 0; k < 6; k++) assert.equal(new Set(solution.slice(k * 6, k * 6 + 6)).size, 6);
+    const f = makeField(r);
+    assert.equal(f.mines.size, 10); assert.equal(f.near[f.first], 0); assert.equal(around(0).length, 3);
+    const w = makeWires(r);
+    assert.equal(litTiles(w.solved).size, 25); assert.ok(litTiles(w.tiles).size < 25);
+    const q = makeSum(r, i); assert.equal(new Set(q.options).size, 4); assert.ok(q.options.includes(q.answer));
+  }
+});
+
+test('unisci: ogni pacco si fonde una volta per mossa', () => {
+  const b = [2, 2, 4, 4, 2, 2, 2, 0, ...Array(8).fill(0)];
+  const r = mergeBoard(b, 'sinistra');
+  assert.deepEqual(r.board.slice(0, 8), [4, 8, 0, 0, 4, 2, 0, 0]); assert.equal(r.gained, 16);
+  assert.equal(mergeBoard(r.board.map((v, i) => (i < 4 ? v : 0)), 'sinistra').moved, false);
+});
+
+test('party: piramidi risolvibili, corda saltabile, tagli e folla coerenti', () => {
+  assert.equal(TRIPLES.length, 18);
+  for (let i = 0; i < 60; i++) {
+    const r = rngFrom(`p${i}`), p = makePyramid(r);
+    assert.ok(TRIPLES.some((t) => compute(p.tiles, t) === p.target));
+    const b = ropeBeats(r); assert.equal(b.length, 25);
+    for (let k = 1; k < 25; k++) assert.ok(b[k] - b[k - 1] >= 0.68 - 1e-9);
+    const c = makeCrowd(r, i % 5);
+    assert.equal(c.people.filter((x) => x.kind === c.kind).length, c.count); assert.ok(c.options.includes(c.count) && c.options.length === 4);
+    c.people.forEach((x) => assert.ok(x.start + 430 / x.speed <= c.time + 1e-9));
+  }
+  Object.values(CAKES).forEach((k) => { assert.equal(Math.round(share(k, 1)), 100); assert.equal(share(k, 0), 0); });
+  assert.equal(Math.round(share(CAKES.tronchetto, 0.3)), 30);
 });

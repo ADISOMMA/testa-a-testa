@@ -5,11 +5,15 @@
 import * as mente from './mente.js';
 import * as occhio from './occhio.js';
 import * as mano from './riflessi.js';
+import * as extra from './extra.js';
+import * as party from './party.js';
 
 export const GAMES = [
   mano.renna, mente.quiz, occhio.memoria, mente.cassaforte, mano.regali, mente.indovinelli,
   occhio.ghiaccio, occhio.luci, mente.anagrammi, mano.riflessi, occhio.intruso, mente.alberello,
   mano.cronometro, mente.serie, occhio.puzzle,
+  extra.trenino, extra.parola, extra.torre, extra.filo, extra.unisci, extra.sudoku, extra.impronte,
+  extra.campo, extra.colori, extra.calcolo, party.piramide, party.corda, party.taglio, party.folla,
 ];
 export const nameFor = (game, theme) => (theme !== 'natale' && game.neutral) || game.name;
 export const gameById = (id) => GAMES.find((g) => g.id === id);

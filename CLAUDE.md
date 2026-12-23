@@ -5,7 +5,7 @@ Webapp di sfide a minigiochi con classifica. Una sfida ha: giochi scelti, apertu
 ## Struttura
 - `docs/js/core.js`: regole pure (caso con seme, classifica, turni di scelta). Ogni modifica va coperta in `test/core.test.mjs`.
 - `docs/js/store.js`: sceglie tra `store-demo.js` (browser, giocatori finti) e `store-firebase.js` (Google + Firestore). I due file espongono gli stessi metodi: cambiali insieme.
-- `docs/js/play.js`: cornice dei giochi (timer, tentativo unico, risultato). `docs/js/games/`: i 15 giochi.
+- `docs/js/play.js`: cornice dei giochi (timer, tentativo unico, risultato). `docs/js/games/`: i 29 giochi (il massimo per sfida è 30, come nelle regole di Firestore).
 - `docs/js/app.js`: schermate. `firestore.rules`: permessi, con test in `test/rules.test.mjs`.
 
 ## Vincoli
