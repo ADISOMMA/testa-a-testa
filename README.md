@@ -43,6 +43,12 @@ Esegui `test:rules` prima di invitare qualcuno: sono i controlli su chi può leg
 
 - Il repository è pubblico: le risposte di quiz e indovinelli si leggono nel codice.
 
+## Grafica ed effetti
+
+- Immagini da far creare, con i prompt pronti: [GRAFICHE.md](GRAFICHE.md).
+- Coriandoli: [canvas-confetti](https://github.com/catdad/canvas-confetti), licenza ISC, copiato in `docs/vendor/`.
+- Linee guida seguite: le skill [emil-design-eng](https://github.com/emilkowalski/skills) e [game-feel](https://github.com/gamedev-skills/awesome-gamedev-agent-skills).
+
 ## Aggiungere un gioco
 
 Esporta `{ id, name, kind, icon, rules, play(ctx) }` da un file in `docs/js/games/` e aggiungilo alla lista in `index.js`. Il gioco finisce chiamando `ctx.done(punti, testo)` con punti da 0 a 100.

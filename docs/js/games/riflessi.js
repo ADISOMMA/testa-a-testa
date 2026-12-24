@@ -1,6 +1,10 @@
 // Giochi di mano: canvas, riflessi e tempo.
 import { clamp } from '../core.js';
 import { iconImage } from '../icons.js';
+import { sprite } from '../art.js';
+import { sky, setTheme, makeFx } from '../scene.js';
+import { sfx, buzz } from '../fx.js';
+export { sky };
 
 /** Canvas 360x480 con simulazione a passo fisso: stessa velocità a 60, 90 o 120 Hz. */
 export function stage(ctx, step, draw) {
@@ -8,22 +12,20 @@ export function stage(ctx, step, draw) {
   const canvas = ctx.el.querySelector('canvas'), g = canvas.getContext('2d');
   const ratio = Math.min(2, devicePixelRatio || 1);
   canvas.width = 360 * ratio; canvas.height = 480 * ratio; g.scale(ratio, ratio);
+  setTheme(ctx.theme);
+  const fx = makeFx(ctx);
   let last = performance.now(), debt = 0;
   const frame = (now) => {
     if (ctx.over()) return;
-    debt = Math.min(0.1, debt + Math.max(0, now - last) / 1000); last = now;
-    while (debt >= 1 / 120 && !ctx.over()) { step(1 / 120); debt -= 1 / 120; }
-    draw(g);
+    const dt = Math.min(0.1, Math.max(0, now - last) / 1000); last = now;
+    debt = Math.min(0.1, debt + dt);
+    while (debt >= 1 / 120 && !ctx.over()) { if (!fx.frozen()) step(1 / 120); debt -= 1 / 120; }
+    fx.update(dt);
+    g.save(); g.clearRect(0, 0, 360, 480); fx.before(g); draw(g); fx.after(g); g.restore();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  return { canvas, label: ctx.el.querySelector('.count') };
-}
-export function sky(g) {
-  g.fillStyle = '#25406b'; g.fillRect(0, 0, 360, 480);
-  g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(290, 70, 26, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.7)';
-  for (let i = 0; i < 34; i++) g.fillRect((i * 97) % 360, (i * 53) % 400, 2, 2);
+  return { canvas, fx, label: ctx.el.querySelector('.count') };
 }
 
 /** Tra un camino e il successivo il varco si sposta al massimo di 95: ogni percorso si può finire. */
@@ -41,31 +43,37 @@ export const renna = {
   play(ctx) {
     const gates = makeGates(ctx.rng);
     const img = iconImage('renna');
-    let y = 210, v = 0, passed = 0, started = false;
+    let y = 210, v = 0, passed = 0, started = false, road = 0;
     const end = () => ctx.done(passed * 4, `${passed} camini superati`);
-    const { canvas, label } = stage(ctx, (dt) => {
+    const { canvas, label, fx } = stage(ctx, (dt) => {
       if (!started) return;
       v += 1050 * dt; y += v * dt;
+      road += (150 + passed * 2.5) * dt;
       gates.forEach((q) => { q.x -= (150 + passed * 2.5) * dt; });
       const n = gates.filter((q) => q.x + 52 < 78).length;
-      if (n !== passed) { passed = n; label.textContent = `Camini: ${passed}`; }
+      if (n !== passed) { passed = n; label.textContent = `Camini: ${passed}`; sfx('point', passed); fx.say('+4', 98, y - 26); fx.burst(98, y, { count: 6 }); }
       if (passed === 25) return end();
       const hit = gates.some((q) => q.x < 114 && q.x + 52 > 82 && (y - 14 < q.y - q.gap / 2 || y + 14 > q.y + q.gap / 2));
-      if (y > 468 || y < -40 || hit) end();
+      if (y > 468 || y < -40 || hit) fx.crash(98, clamp(y, 10, 460), end);
     }, (g) => {
-      sky(g);
+      sky(g, road);
       gates.forEach((q) => {
+        if (q.x > 370 || q.x < -70) return;
         const top = q.y - q.gap / 2, low = q.y + q.gap / 2;
         g.fillStyle = '#b5473a'; g.fillRect(q.x, 0, 52, top); g.fillRect(q.x, low, 52, 480 - low);
         g.fillStyle = '#8f3228';
         for (let r = 0; r < 480; r += 18) if (r + 3 < top || r > low) g.fillRect(q.x, r, 52, 3);
-        g.fillStyle = '#fff'; g.fillRect(q.x - 5, top - 12, 62, 12); g.fillRect(q.x - 5, low, 62, 12);
+        g.fillStyle = 'rgba(40,8,20,.28)'; g.fillRect(q.x + 38, 0, 14, top); g.fillRect(q.x + 38, low, 14, 480 - low);
+        g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(q.x, 0, 6, top); g.fillRect(q.x, low, 6, 480 - low);
+        g.fillStyle = '#7c2a24'; g.fillRect(q.x - 4, top - 20, 60, 20); g.fillRect(q.x - 4, low, 60, 20);
+        g.fillStyle = '#fff'; g.beginPath(); g.roundRect(q.x - 7, low - 5, 66, 13, 7); g.fill(); [6, 24, 44].forEach((d, k) => { g.beginPath(); g.arc(q.x + d, low + 6, 5 + (k % 2) * 3, 0, 7); g.fill(); });
+        g.beginPath(); g.roundRect(q.x - 6, top - 4, 64, 5, 3); g.fill();
       });
-      if (img.complete) { g.save(); g.translate(98, y); g.rotate(clamp(v / 900, -0.4, 0.6)); g.drawImage(img, -22, -22, 44, 44); g.restore(); }
+      if (img.complete) { g.save(); g.translate(98, y); g.rotate(clamp(v / 900, -0.4, 0.6)); const own = sprite('renna-vola'), k = 1 + clamp(-v / 2600, -0.1, 0.14); g.scale(2 - k, k); if (own) g.drawImage(own, -34, -27, 68, 54); else g.drawImage(img, -24, -24, 48, 48); g.restore(); }
       if (!started) { g.fillStyle = '#fff'; g.font = '700 19px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.fillText('Tocca per partire', 180, 290); }
     });
     label.textContent = 'Camini: 0';
-    const flap = () => { started = true; v = -330; };
+    const flap = () => { if (fx.frozen()) return; started = true; v = -330; sfx('hop'); fx.burst(86, y + 14, { count: 3, speed: 60, colors: ['#fff'] }); };
     ctx.on(canvas, 'pointerdown', (e) => { e.preventDefault(); flap(); });
     ctx.on(document, 'keydown', (e) => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) flap(); } });
   },
@@ -83,9 +91,9 @@ export const regali = {
     }
     const gifts = items.filter((i) => !i.coal).length;
     const box = iconImage('regalo'), keys = {};
-    let x = 180, time = 0, got = 0, coal = 0;
-    const { canvas, label } = stage(ctx, (dt) => {
-      time += dt;
+    let x = 180, time = 0, got = 0, coal = 0, squash = 0;
+    const { canvas, label, fx } = stage(ctx, (dt) => {
+      time += dt; squash = Math.max(0, squash - dt * 5);
       if (keys.ArrowLeft) x -= 420 * dt;
       if (keys.ArrowRight) x += 420 * dt;
       x = clamp(x, 38, 322);
@@ -94,7 +102,8 @@ export const regali = {
         i.y += i.speed * dt;
         if (i.y > 408 && i.y < 440 && Math.abs(i.x - x) < 48) {
           i.gone = true;
-          if (i.coal) coal++; else got++;
+          squash = 1;
+          if (i.coal) { coal++; fx.shake(0.45); fx.say('-8', x, 390, '#ff8fa6'); fx.burst(x, 410, { colors: ['#14101a', '#55506a'] }); sfx('bad'); buzz(45); } else { got++; fx.say('+1', x, 390); fx.burst(x, 410); sfx('point', got % 13); }
           label.textContent = `Pacchi: ${got}, carbone: ${coal}`;
         } else if (i.y > 510) i.gone = true;
       }
@@ -103,14 +112,21 @@ export const regali = {
       sky(g);
       items.forEach((i) => {
         if (i.gone || time < i.t) return;
-        if (i.coal) {
+        const lump = i.coal && sprite('carbone');
+        if (lump) g.drawImage(lump, i.x - 20, i.y - 20, 40, 40);
+        else if (i.coal) {
           g.fillStyle = '#14101a'; g.strokeStyle = '#a9b6cc'; g.lineWidth = 2.5;
           g.beginPath(); g.moveTo(i.x - 15, i.y + 9); g.lineTo(i.x - 9, i.y - 13); g.lineTo(i.x + 9, i.y - 11); g.lineTo(i.x + 16, i.y + 5); g.lineTo(i.x + 3, i.y + 15); g.closePath(); g.fill(); g.stroke();
-        } else if (box.complete) g.drawImage(box, i.x - 18, i.y - 18, 36, 36);
+        } else if (box.complete) { g.save(); g.translate(i.x, i.y); g.rotate(Math.sin(time * 3 + i.t) * 0.25); g.drawImage(box, -20, -20, 40, 40); g.restore(); }
       });
       g.fillStyle = '#fff'; g.fillRect(0, 462, 360, 18);
+      g.save(); g.translate(x, 468); g.scale(1 + squash * 0.12, 1 - squash * 0.14); g.translate(-x, -468);
+      const sack = sprite('sacco');
+      if (sack) g.drawImage(sack, x - 52, 392, 104, 80); else {
       g.fillStyle = '#d0103a'; g.beginPath(); g.moveTo(x - 38, 420); g.lineTo(x + 38, 420); g.quadraticCurveTo(x + 52, 468, x + 28, 468); g.lineTo(x - 28, 468); g.quadraticCurveTo(x - 52, 468, x - 38, 420); g.fill();
-      g.fillStyle = '#ffcf33'; g.fillRect(x - 42, 412, 84, 11);
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(x - 26, 444, 7, 15, 0.2, 0, 7); g.fill();
+      g.fillStyle = '#ffcf33'; g.beginPath(); g.roundRect(x - 43, 410, 86, 13, 6); g.fill(); }
+      g.restore();
     });
     label.textContent = 'Pacchi: 0, carbone: 0';
     const follow = (e) => { const r = canvas.getBoundingClientRect(); x = ((e.clientX - r.left) / r.width) * 360; };
@@ -135,11 +151,11 @@ export const riflessi = {
       }
       state = 'wait'; box.className = 'react'; box.textContent = 'Aspetta...';
       label.textContent = `Prova ${times.length + 1} di 5`;
-      timer = ctx.later(() => { state = 'go'; at = performance.now(); box.className = 'react go'; box.textContent = 'Ora!'; }, waits[times.length]);
+      timer = ctx.later(() => { state = 'go'; sfx('go'); at = performance.now(); box.className = 'react go'; box.textContent = 'Ora!'; }, waits[times.length]);
     };
     const hit = () => {
-      if (state === 'wait') { clearTimeout(timer); times.push(1000); box.textContent = 'Troppo presto'; box.className = 'react no'; } else if (state === 'go') {
-        const ms = Math.min(1000, Math.round(performance.now() - at)); times.push(ms); box.textContent = `${ms} millisecondi`; box.className = 'react';
+      if (state === 'wait') { clearTimeout(timer); times.push(1000); ctx.bad(box); box.textContent = 'Troppo presto'; box.className = 'react no'; } else if (state === 'go') {
+        const ms = Math.min(1000, Math.round(performance.now() - at)); times.push(ms); ctx.good(ms < 420 ? box : null); box.textContent = `${ms} millisecondi`; box.className = 'react';
       } else return;
       state = 'idle'; ctx.later(arm, 900);
     };
@@ -171,6 +187,7 @@ export const cronometro = {
       const s = (performance.now() - start) / 1000, err = Math.abs(s - goals[n]);
       errs.push(err); total += (100 / 3) * clamp(1 - Math.max(0, err - 0.04) / 1.5, 0, 1);
       watch.textContent = s.toFixed(2).replace('.', ',');
+      if (err < 0.35) ctx.good(watch); else ctx.bad(watch);
       n++;
       ctx.later(() => (n === 3 ? ctx.done(total, `Errore medio: ${(errs.reduce((a, b) => a + b) / 3).toFixed(2).replace('.', ',')} secondi`) : ready()), 1500);
     };

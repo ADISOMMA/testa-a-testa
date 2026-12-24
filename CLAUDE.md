@@ -7,6 +7,8 @@ Webapp di sfide a minigiochi con classifica. Una sfida ha: giochi scelti, apertu
 - `docs/js/store.js`: sceglie tra `store-demo.js` (browser, giocatori finti) e `store-firebase.js` (Google + Firestore). I due file espongono gli stessi metodi: cambiali insieme.
 - `docs/js/play.js`: cornice dei giochi (timer, tentativo unico, risultato). `docs/js/games/`: i 29 giochi (il massimo per sfida è 30, come nelle regole di Firestore).
 - Classifica di sempre per gioco: `records/{gioco}/scores/{uid}` (nome accorciato, solo il risultato migliore, sia da partite libere sia dalla sfida).
+- `docs/js/fx.js`: suoni, coriandoli, scosse, interruttori suono/effetti. I giochi reagiscono con `ctx.good`, `ctx.bad`, `ctx.sound`; quelli su canvas con `fx` restituito da `stage()`. `docs/js/scene.js`: fondali e particelle.
+- `docs/js/art.js`: immagini personalizzate, un nome per ogni posto. Elenco e prompt in `GRAFICHE.md`.
 - `docs/js/app.js`: schermate. `firestore.rules`: permessi, con test in `test/rules.test.mjs`.
 
 ## Vincoli
@@ -15,10 +17,14 @@ Webapp di sfide a minigiochi con classifica. Una sfida ha: giochi scelti, apertu
 - Nessuno può ricevere il proprio regalo: la regola del penultimo sta sia in `core.js` sia in `firestore.rules`.
 - I testi scritti dagli utenti passano sempre da `esc()` prima di finire nell'HTML.
 
-## Stato al 23 dicembre 2026
+- Gli effetti sono solo visivi: non cambiano mai fisica, punteggi o tempi. Devono spegnersi con l'interruttore e con la preferenza di sistema "riduci movimento".
+- Movimento dell'interfaccia sotto i 300 ms, tranne finestre e festeggiamenti.
+
+## Stato al 24 dicembre 2026
 - Provato: test di `core`, flusso completo in modalità prova su desktop e telefono (browser automatico).
 - Firebase: progetto `testa-a-testa-2fc9a` (piano Spark), Firestore a europe-west8, regole pubblicate dalla console (compilate senza errori) e app web registrata.
-- DA PROVARE: accesso Google, `store-firebase.js` con due account veri, test di `firestore.rules` con l'emulatore.
+- Accesso Google, creazione della sfida e salvataggio dei punti: funzionano con un account vero.
+- DA PROVARE: due account nella stessa sfida, scambio dei regali su Firebase, test di `firestore.rules` con l'emulatore.
 - `?prova` nell'indirizzo forza la modalità prova.
 
 ## Prossimi passi

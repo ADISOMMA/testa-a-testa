@@ -2,6 +2,7 @@
 import { clamp } from '../core.js';
 import { iconImage } from '../icons.js';
 import { stage, sky } from './riflessi.js';
+import { sfx } from '../fx.js';
 
 /* ---------- La piramide dei conti ---------- */
 const AT = [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1], [3, 2], [3, 3]];
@@ -46,7 +47,7 @@ export const piramide = {
       if (path.length < 3) return draw();
       busy = true;
       const ok = compute(puzzle.tiles, path) === puzzle.target;
-      draw(ok ? 'ok' : 'no');
+      draw(ok ? 'ok' : 'no'); if (ok) ctx.good(ctx.el.querySelector('.pyramid')); else ctx.bad(ctx.el.querySelector('.pyramid'));
       ctx.later(() => {
         busy = false; path = [];
         if (ok) { round++; if (round === 6) return ctx.done(score(), text()); puzzle = makePyramid(ctx.rng); } else wrong++;
@@ -72,16 +73,16 @@ export const corda = {
     const beats = ropeBeats(ctx.rng), deer = iconImage('renna'), man = iconImage('pupazzo');
     let time = 0, next = 0, jump = -9, started = false;
     const height = () => { const t = (time - jump) / AIR; return t >= 0 && t <= 1 ? 84 * 4 * t * (1 - t) : 0; };
-    const { canvas, label } = stage(ctx, (dt) => {
+    const { canvas, label, fx } = stage(ctx, (dt) => {
       if (!started) return;
       time += dt;
       if (time < beats[next]) return;
-      if (height() < 10) return ctx.done(next * 4, `${next} salti`);
-      next++; label.textContent = `Salti: ${next}`;
+      if (height() < 10) return fx.crash(180, 390, () => ctx.done(next * 4, `${next} salti`));
+      next++; label.textContent = `Salti: ${next}`; sfx('point', next % 13); fx.say('+4', 180, 300);
       if (next === 25) ctx.done(100, 'Venticinque salti di fila');
     }, (g) => {
-      sky(g);
-      g.fillStyle = '#fff'; g.fillRect(0, 392, 360, 88);
+      sky(g, 0, false);
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 398); g.quadraticCurveTo(180, 380, 360, 398); g.lineTo(360, 480); g.lineTo(0, 480); g.fill();
       const before = next ? beats[next - 1] : beats[0] - 1.25, turnNow = ((time - before) / (beats[Math.min(next, 24)] - before)) * Math.PI * 2;
       const low = Math.cos(turnNow), y = 300 + low * 98; // 1 = a terra, -1 = in alto
       const rope = () => { g.strokeStyle = '#ffcf33'; g.lineWidth = 5; g.beginPath(); g.moveTo(52, 330); g.quadraticCurveTo(180, 330 + (y - 330) * 2, 308, 330); g.stroke(); };
@@ -94,7 +95,7 @@ export const corda = {
       if (!started) { g.fillStyle = '#fff'; g.font = '700 19px "Nunito Sans", sans-serif'; g.textAlign = 'center'; g.fillText('Tocca per far girare la corda', 180, 200); }
     });
     label.textContent = 'Salti: 0';
-    const hop = () => { if (!started) { started = true; return; } if (time - jump > AIR) jump = time; };
+    const hop = () => { if (fx.frozen()) return; if (!started) { started = true; return; } if (time - jump > AIR) { jump = time; sfx('hop'); fx.burst(180, 398, { count: 5, speed: 70, colors: ['#fff'] }); } };
     ctx.on(canvas, 'pointerdown', (e) => { e.preventDefault(); hop(); });
     ctx.on(document, 'keydown', (e) => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) hop(); } });
   },
@@ -142,7 +143,7 @@ export const taglio = {
       button.onclick = () => {
         button.disabled = range.disabled = true;
         const got = share(cake, range.value / 1000), err = Math.abs(got - goal), points = 20 * clamp(1 - Math.max(0, err - 1) / 12, 0, 1);
-        errors.push(err); total += points; round++;
+        errors.push(err); total += points; round++; if (err < 4) ctx.good(svg); else ctx.bad(svg);
         ctx.el.querySelector('#sx rect').setAttribute('width', x()); ctx.el.querySelector('.part').setAttribute('opacity', 0.85);
         ctx.el.querySelector('.feedback').textContent = `Hai tagliato il ${got.toFixed(1).replace('.', ',')}%: ${Math.round(points)} punti su 20.`;
         ctx.later(show, 1900);
@@ -195,7 +196,7 @@ export const folla = {
       const o = e.target.dataset.o;
       if (o === undefined || e.target.disabled) return;
       const off = Math.abs(o - crowd.count);
-      total += off === 0 ? 20 : off === 1 ? 6 : 0; if (!off) right++;
+      total += off === 0 ? 20 : off === 1 ? 6 : 0; if (!off) { right++; ctx.good(e.target); } else ctx.bad(e.target);
       box.querySelectorAll('button').forEach((b) => { b.disabled = true; if (+b.dataset.o === crowd.count) b.classList.add('ok'); else if (b === e.target) b.classList.add('no'); });
       ctx.later(() => {
         round++;

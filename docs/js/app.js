@@ -1,9 +1,11 @@
 import { openStore } from './store.js';
 import { ranking, pickState, openings, isOver, esc } from './core.js';
-import { GAMES, gameById, nameFor } from './games/index.js';
+import { GAMES, gameById, nameFor, colorFor } from './games/index.js';
 import { icon } from './icons.js';
 import { openGame } from './play.js';
 import { NAME } from './brand.js';
+import { art } from './art.js';
+import { sfx, party, flip, change, snowIn, toggles } from './fx.js';
 
 document.title = NAME;
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet'), toastEl = document.querySelector('#toast');
@@ -12,6 +14,13 @@ const dayOf = (ms) => new Date(ms).toLocaleDateString('it-IT', { day: 'numeric',
 const look = (theme) => { document.body.dataset.look = theme ?? 'natale'; };
 const localInput = (ms) => { const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const codeFrom = (text) => (text.includes('#') ? text.split('#').pop() : text).trim().toUpperCase();
+
+/* Pezzi di scena condivisi */
+const lights = () => `<div class="lights" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>`;
+const ridge = '<svg class="ridge" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44C150 4 300 10 470 34s300 34 450 8 200-24 280-8v36H0z"/></svg>';
+const face = (p) => { let h = 0; for (const c of p.uid) h = (h * 31 + c.charCodeAt(0)) % 360; return `<span class="face" style="--h:${h}" aria-hidden="true">${esc([...p.name][0] ?? '?').toUpperCase()}</span>`; };
+const bow = '<svg class="bow" viewBox="0 0 60 26" aria-hidden="true"><path d="M30 22C14 26 2 20 5 9 8-2 24 4 30 18 36 4 52-2 55 9c3 11-9 17-25 13z" fill="var(--ribbon)" stroke="rgba(74,10,31,.28)" stroke-width="2"/><circle cx="30" cy="19" r="6" fill="var(--ribbon)" stroke="rgba(74,10,31,.28)" stroke-width="2"/></svg>';
+const parcel = (o) => `<button class="parcel ${o.state ?? ''} ${o.cover ? 'art' : ''}" style="--box:${o.color};--i:${o.i}" ${o.attrs}>${o.cover ? `<img class="cover-art" src="${o.cover}" alt="">` : ''}<span class="lid">${bow}</span>${o.cover ? '' : icon(o.icon)}<span class="tag"><b>${o.title}</b><span>${o.note}</span></span></button>`;
 
 const setUrl = (url) => { try { history.replaceState(null, '', url); } catch { /* anteprime che bloccano l'indirizzo */ } };
 
@@ -29,9 +38,10 @@ function tree() {
     const w = 92, h = 72, x = 230 - ((r + 1) * w) / 2 + c * w, y = 66 + r * h, color = colors[(n * 5 + r) % 6];
     const band = color === '#ffcf33' ? '#d0103a' : color === '#fff' ? '#d0103a' : '#ffcf33';
     n++;
-    out += `<g transform="translate(${x} ${y})"><rect width="${w - 4}" height="${h - 3}" rx="3" fill="${color}"/><rect x="38" width="12" height="${h - 3}" fill="${band}"/><circle cx="44" cy="35" r="19" fill="#fff" stroke="${band}" stroke-width="4"/><text x="44" y="43" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="22" fill="#4a0a1f">${n}</text></g>`;
+    out += `<g transform="translate(${x} ${y})"><g class="drop" style="--i:${n}"><rect width="${w - 4}" height="${h - 3}" rx="3" fill="${color}"/><rect x="38" width="12" height="${h - 3}" fill="${band}"/><path d="M0 0h${w - 4}v12H0z" fill="#fff" opacity=".16"/><path d="M${w - 16} 0h12v${h - 3}h-12z" fill="#2a0616" opacity=".14"/><circle cx="44" cy="35" r="19" fill="#fff" stroke="${band}" stroke-width="4"/><text x="44" y="43" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="22" fill="#4a0a1f">${n}</text></g></g>`;
   }
-  return `<svg class="tree" viewBox="0 -14 460 368" role="img" aria-label="Un albero fatto di pacchi numerati da 1 a 10">${out}<path d="M230 4l14 28 31 4-23 22 6 31-28-15-28 15 6-31-23-22 31-4z" fill="#fff" transform="translate(0 -16)"/></svg>`;
+  if (art('copertina')) return `<img class="tree" src="${art('copertina')}" alt="">`;
+  return `<svg class="tree" viewBox="0 -14 460 368" role="img" aria-label="Un albero fatto di pacchi numerati da 1 a 10">${out}<path class="star" d="M230 4l14 28 31 4-23 22 6 31-28-15-28 15 6-31-23-22 31-4z" fill="#fff" transform="translate(0 -16)"/></svg>`;
 }
 
 /* ---------- Home ---------- */
@@ -40,14 +50,14 @@ async function home() {
   const my = ++visit;
   const events = user ? (await attempt(() => store.listEvents())) || [] : [];
   if (my !== visit) return;
-  app.innerHTML = `<header class="hero"><div class="wrap"><div class="copy"><h1>${NAME}</h1>
+  change(() => { app.classList.add('fresh'); app.innerHTML = `<header class="hero">${lights()}<div class="switches">${toggles()}</div><div class="wrap"><div class="copy"><h1>${NAME}</h1>
     <p>Crea la tua sfida a minigiochi, invita chi vuoi e guarda chi arriva in cima. Per una serata, un calendario dell'Avvento o un Secret Santa in cui chi vince sceglie per primo.</p>
-    ${user ? '<button class="main" data-do="new">Crea una sfida</button>' : '<button class="main" data-do="login">Entra con Google</button>'}</div>${tree()}</div></header>${notice()}
+    ${user ? '<button class="main" data-do="new">Crea una sfida</button>' : '<button class="main" data-do="login">Entra con Google</button>'}</div>${tree()}</div>${ridge}</header>${notice()}
     <div class="wrap home"><section>${user ? `<h2>Le tue sfide</h2>
-      ${events.length ? `<ul class="events">${events.map((e) => `<li><button data-do="open" data-code="${esc(e.code)}">${esc(e.name)}</button></li>`).join('')}</ul>` : '<p class="gap">Non partecipi ancora a nessuna sfida. Creane una o entra con un codice.</p>'}
+      ${events.length ? `<ul class="events">${events.map((e) => `<li><button data-do="open" data-code="${esc(e.code)}">${icon('regalo')}<span>${esc(e.name)}</span></button></li>`).join('')}</ul>` : '<p class="gap">Non partecipi ancora a nessuna sfida. Creane una o entra con un codice.</p>'}
       <form class="join" id="join"><input id="codice" aria-label="Codice o link della sfida" placeholder="Codice o link" autocomplete="off"><button class="main">Entra</button></form>
       ${store.demo ? '' : `<p class="gap"></p><p class="small">Sei ${esc(user.name)}. <button class="link" data-do="logout">Esci</button></p>`}` : '<h2>Hai ricevuto un invito?</h2><p>Entra con Google e ti ritrovi subito nella sfida.</p>'}</section>
-      <section><h2>Come funziona</h2><ol class="how"><li>Scegli i minigiochi e manda il link a chi vuoi.</li><li>Decidi se aprirli tutti insieme o uno al giorno, con o senza una data di fine.</li><li>Ognuno ha un solo tentativo valido per gioco. Le partite libere non cambiano la sfida, ma valgono per la classifica di sempre di quel gioco.</li><li>La classifica decide chi vince. Se fate uno scambio di regali, decide anche chi sceglie prima.</li></ol></section></div>`;
+      <section><h2>Come funziona</h2><ol class="how"><li>Scegli i minigiochi e manda il link a chi vuoi.</li><li>Decidi se aprirli tutti insieme o uno al giorno, con o senza una data di fine.</li><li>Ognuno ha un solo tentativo valido per gioco. Le partite libere non cambiano la sfida, ma valgono per la classifica di sempre di quel gioco.</li><li>La classifica decide chi vince. Se fate uno scambio di regali, decide anche chi sceglie prima.</li></ol></section></div>`; snowIn(app.querySelector('header')); });
 }
 
 /* ---------- Sfida ---------- */
@@ -67,11 +77,21 @@ async function openEvent(next) {
   if (location.hash.slice(1) !== code) setUrl(`#${code}`);
   look(seen.event.theme);
   if (!seen.member) {
-    app.innerHTML = `<header class="top"><div class="wrap"><button class="link" data-do="home">Tutte le sfide</button><h1>${esc(seen.event.name)}</h1></div></header>
-      <div class="wrap" style="padding-block:36px">${!isOver(seen.event) ? `<p class="gap">${seen.event.games.length} minigiochi. ${period(seen.event)}</p><button class="main" data-do="join" data-name="${esc(seen.event.name)}">Partecipa</button>` : '<p>La sfida è finita: non ci si può più iscrivere.</p>'}</div>`;
+    change(() => { app.innerHTML = `<header class="top">${lights()}<div class="wrap"><button class="link" data-do="home">Tutte le sfide</button><h1>${esc(seen.event.name)}</h1></div>${ridge}</header>
+      <div class="wrap" style="padding-block:36px">${!isOver(seen.event) ? `<p class="gap">${seen.event.games.length} minigiochi. ${period(seen.event)}</p><button class="main" data-do="join" data-name="${esc(seen.event.name)}">Partecipa</button>` : '<p>La sfida è finita: non ci si può più iscrivere.</p>'}</div>`; snowIn(app.querySelector('header')); });
     return;
   }
-  unwatch = store.watch(code, (s) => { snap = s; draw(); }, (err) => { console.error(err); toast('Ho perso il collegamento con la sfida. Ricarica la pagina.'); });
+  unwatch = store.watch(code, (s) => { const first = !snap; snap = s; if (first) { app.classList.add('fresh'); change(draw); setTimeout(() => app.classList.remove('fresh'), 1200); } else flip(app, '.rank li', draw); cheer(first); }, (err) => { console.error(err); toast('Ho perso il collegamento con la sfida. Ricarica la pagina.'); });
+}
+
+/** I momenti da festeggiare, una volta sola: tocca a te, tutti i regali presi, sfida finita. */
+let moment = '';
+function cheer(first) {
+  const { event } = snap, s = event.phase === 'pick' ? pickState(event.order, event.picks) : null;
+  const now = `${event.code}:${s ? s.turn ?? 'fine' : isOver(event) && !event.swap ? 'finale' : ''}`;
+  if (now === moment) return;
+  moment = now;
+  if (s && s.turn === user.uid) { sfx('win'); if (!first) party(); } else if ((s && !s.turn) || now.endsWith('finale')) { if (!first) sfx('record'); party(true); }
 }
 
 function draw() {
@@ -85,22 +105,23 @@ function draw() {
   const owner = event.owner === user.uid;
   const rank = ranking(players, attempts, event.games);
   const nameOf = (uid) => players.find((p) => p.uid === uid)?.name ?? 'Qualcuno';
-  const head = `<header class="top"><div class="wrap"><div class="bar"><button class="link" data-do="home">Tutte le sfide</button>${owner ? '<button class="soft" data-do="options">Opzioni</button>' : ''}</div>
+  const head = `<header class="top">${lights()}<div class="wrap"><div class="bar"><button class="link" data-do="home">Tutte le sfide</button><span class="row">${toggles()}${owner ? '<button class="soft" data-do="options">Opzioni</button>' : ''}</span></div>
     <h1>${esc(event.name)}</h1><p class="gap">${event.phase === 'play' ? period(event) : 'I giochi sono chiusi.'}</p>
-    <div class="row"><span class="code">${esc(event.code)}</span><button class="soft" data-do="copy">Copia il link d'invito</button></div></div></header>${notice()}`;
+    <div class="row"><span class="code">${esc(event.code)}</span><button class="soft" data-do="copy">Copia il link d'invito</button></div></div>${ridge}</header>${notice()}`;
   app.innerHTML = head + (event.phase === 'pick' ? picking() : playing());
+  snowIn(app.querySelector('header'));
 
   function playing() {
     const closed = isOver(event), final = closed && !event.swap, best = rank[0]?.points;
     const winner = rank[0];
     const mine = attempts.filter((a) => a.uid === user.uid);
     const gift = gifts.find((g) => g.uid === user.uid);
-    return `<div class="wrap event"><section>${final ? `<div class="podium"><p class="turnline">${best ? (winner.uid === user.uid ? 'Hai vinto' : `Vince ${esc(winner.name)}`) : 'Nessuno ha fatto punti'}</p><p>La classifica è definitiva. I giochi restano aperti per le partite libere.</p></div>` : ''}<h2>${closed ? (final ? 'I giochi' : 'Tempo scaduto') : 'Apri un pacco e gioca'}</h2>${closed && !final ? `<p class="gap">I punteggi non cambiano più. Manca solo che ${owner ? 'tu apra' : 'chi organizza apra'} la scelta dei regali.</p>` : ''}
-      <div class="parcels">${event.games.map(gameById).filter(Boolean).sort((a, b) => event.opens[a.id] - event.opens[b.id]).map((g) => {
+    return `<div class="wrap event"><section>${final ? `<div class="podium"><p class="turnline">${best ? (winner.uid === user.uid ? 'Hai vinto' : `Vince ${esc(winner.name)}`) : 'Nessuno ha fatto punti'}</p><p>La classifica è definitiva. I giochi restano aperti per le partite libere.</p>${steps(rank)}</div>` : ''}<h2>${closed ? (final ? 'I giochi' : 'Tempo scaduto') : 'Apri un pacco e gioca'}</h2>${closed ? '' : progress(mine.filter((a) => event.games.includes(a.game)).length, event.games.length)}${closed && !final ? `<p class="gap">I punteggi non cambiano più. Manca solo che ${owner ? 'tu apra' : 'chi organizza apra'} la scelta dei regali.</p>` : ''}
+      <div class="parcels">${event.games.map(gameById).filter(Boolean).sort((a, b) => event.opens[a.id] - event.opens[b.id]).map((g, i) => {
         const title = nameFor(g, event.theme), locked = event.opens[g.id] > Date.now() && event.phase === 'play';
-        if (locked) return `<button class="parcel off" disabled>${icon('lucchetto')}<span class="tag"><b>Da scoprire</b><span>Si apre il ${dayOf(event.opens[g.id])}</span></span></button>`;
+        if (locked) return parcel({ i, color: colorFor(g), state: 'off', attrs: 'disabled', icon: 'lucchetto', title: 'Da scoprire', note: `Si apre il ${dayOf(event.opens[g.id])}` });
         const a = mine.find((x) => x.game === g.id);
-        return `<button class="parcel ${a ? 'done' : ''}" data-do="play" data-game="${g.id}">${icon(g.icon)}<span class="tag"><b>${title}</b><span>${a ? (a.status === 'done' ? `${a.score} punti` : 'Interrotto, 0 punti') : g.kind}</span></span></button>`;
+        return parcel({ i, color: colorFor(g), state: a ? 'done' : '', cover: art(`gioco-${g.id}`), attrs: `data-do="play" data-game="${g.id}"`, icon: g.icon, title, note: a ? (a.status === 'done' ? `${a.score} punti` : 'Non finito, 0 punti') : g.kind });
       }).join('')}</div>${owner && event.phase === 'play' ? `<p class="gap"></p><button class="main" data-do="close">${event.swap ? 'Chiudi i giochi e passa ai regali' : 'Chiudi la sfida'}</button>` : ''}</section>
       <aside><section><h2>${final ? 'Classifica finale' : 'Classifica'}</h2>${table(rank, (p) => `${p.played} ${p.played === 1 ? 'gioco' : 'giochi'}`)}</section>
       ${event.swap ? `<section class="gift"><h2>Il tuo regalo</h2><form id="gift"><label for="indizio">Un indizio, senza svelarlo</label><input id="indizio" maxlength="120" value="${esc(gift?.clue)}" placeholder="Per esempio: ne vorrai un altro"><button class="main">${gift ? 'Aggiorna l\'indizio' : 'Porto un regalo'}</button></form>
@@ -116,14 +137,18 @@ function draw() {
       <div class="parcels">${shelf.map((g, i) => {
         const clue = gifts.find((x) => x.uid === g)?.clue || 'Nessun indizio';
         const who = wonBy[g], ok = canPick && s.allowed.includes(g);
-        return `<button class="parcel ${who ? 'done' : ok ? '' : 'off'}" ${ok ? `data-do="pick" data-gift="${esc(g)}"` : 'disabled'} aria-label="Pacco ${i + 1}: ${esc(clue)}">${icon('regalo')}<span class="tag"><b>${esc(clue)}</b><span>${who ? `Preso da ${esc(nameOf(who))}${!s.turn ? `, portato da ${esc(nameOf(g))}` : ''}` : g === user.uid ? 'È il tuo' : `Pacco ${i + 1}`}</span></span></button>`;
+        return parcel({ i, color: colorFor(GAMES[i % GAMES.length]), state: who ? 'done' : ok ? 'ready' : 'off', attrs: `${ok ? `data-do="pick" data-gift="${esc(g)}"` : 'disabled'} aria-label="Pacco ${i + 1}: ${esc(clue)}"`, icon: 'regalo', title: esc(clue), note: who ? `Preso da ${esc(nameOf(who))}${!s.turn ? `, portato da ${esc(nameOf(g))}` : ''}` : g === user.uid ? 'È il tuo' : `Pacco ${i + 1}` });
       }).join('')}</div></section>
       <aside><section><h2>Ordine di scelta</h2>${table(event.order.map((uid) => rank.find((p) => p.uid === uid) || { uid, name: nameOf(uid), points: 0 }), (p) => (event.picks[p.uid] ? 'Ha scelto' : p.uid === s.turn ? 'Sta scegliendo' : 'In attesa'), s.turn)}</section></aside></div>`;
   }
   function table(list, note, turn) {
-    return `<ol class="rank">${list.map((p, i) => `<li class="${p.uid === user.uid ? 'me' : ''} ${p.uid === turn ? 'turn' : ''}"><span class="n">${i + 1}</span><span class="who">${esc(p.name)}<small>${note(p)}</small></span><span class="pts">${p.points}</span></li>`).join('')}</ol>`;
+    const max = Math.max(1, ...list.map((p) => p.points));
+    return `<ol class="rank">${list.map((p, i) => `<li data-uid="${esc(p.uid)}" data-points="${p.points}" style="--k:${p.points / max}" class="${p.uid === user.uid ? 'me' : ''} ${p.uid === turn ? 'turn' : ''} ${i < 3 && p.points ? `m${i + 1}` : ''}"><span class="n">${i + 1}</span>${face(p)}<span class="who">${esc(p.name)}<small>${note(p)}</small></span><span class="pts">${p.points}</span></li>`).join('')}</ol>`;
   }
 }
+
+const progress = (n, all) => `<div class="progress" role="img" aria-label="${n} giochi su ${all}"><span style="--k:${all ? n / all : 0}"></span><b>${n === all ? 'Li hai giocati tutti' : `${n} su ${all}`}</b></div>`;
+const steps = (rank) => `<ol class="steps3" aria-hidden="true">${[1, 0, 2].filter((i) => rank[i]?.points).map((i) => `<li class="s${i + 1}">${face(rank[i])}<b>${esc(rank[i].name.split(' ')[0])}</b><span>${rank[i].points}</span></li>`).join('')}</ol>`;
 
 /* ---------- Creazione e opzioni ---------- */
 function form(event) {
@@ -254,6 +279,7 @@ function go(next) {
 }
 const route = () => { const c = codeFrom(location.hash.slice(1)); if (user && /^[A-Z0-9]{8}$/.test(c)) go(c); else if (user || !code) home(); };
 addEventListener('hashchange', route);
+document.addEventListener('pointerdown', (e) => { if (e.target.closest('#app button:not(:disabled), #sheet button')) sfx('tap'); });
 setInterval(() => { if (snap && stateKey() !== app.dataset.state) draw(); }, 5000);
 
 try {

@@ -1,6 +1,7 @@
 // Secondo gruppo di giochi: griglie, parole, calcolo e canvas.
 import { clamp } from '../core.js';
 import { iconImage } from '../icons.js';
+import { sfx } from '../fx.js';
 import { stage, sky } from './riflessi.js';
 
 const KEYS = { ArrowUp: 'su', ArrowDown: 'giu', ArrowLeft: 'sinistra', ArrowRight: 'destra' };
@@ -59,6 +60,7 @@ export const parola = {
         marks.forEach((m, i) => { known[guess[i]] = Math.max(known[guess[i]] ?? 0, m); });
         rows.push({ guess, marks }); best = Math.max(best, marks.filter((m) => m === 2).length);
         const won = guess === target; guess = ''; draw();
+        if (won) ctx.good(ctx.el.querySelector('.words')); else ctx.sound('slide');
         if (won) { const n = rows.length; return void ctx.later(() => ctx.done([100, 100, 92, 80, 66, 52][n - 1], `Trovata al tentativo ${n}`), 900); }
         if (rows.length === 6) return void ctx.later(lost, 1200);
         return;
@@ -127,10 +129,10 @@ export const sudoku = {
     const put = (v) => {
       grid[at] = v; wrong = false;
       if (right() === empty) {
-        const used = seconds(clock, 300); ctx.el.onclick = null; draw();
+        const used = seconds(clock, 300); ctx.el.onclick = null; draw(); ctx.good(ctx.el.querySelector('.sudoku'));
         return void ctx.later(() => ctx.done(clamp(100 - Math.max(0, used - 90) * 0.26, 45), `Risolto in ${Math.round(used)} secondi`), 500);
       }
-      wrong = grid.every(Boolean); draw();
+      wrong = grid.every(Boolean); draw(); if (wrong) ctx.bad(ctx.el.querySelector('.sudoku'));
     };
     ctx.el.onclick = (e) => {
       const { n, v } = e.target.dataset;
@@ -190,10 +192,10 @@ export const campo = {
       const i = +b.dataset.n;
       if (flagging) return flag(i);
       if (flags.has(i) || open.has(i)) return;
-      if (mines.has(i)) { boom = i; clock.stop(); draw(); return void ctx.later(() => ctx.done(partial(), `Carbone! ${open.size} caselle scoperte su 54`), 1100); }
+      if (mines.has(i)) { boom = i; clock.stop(); draw(); ctx.sound('thud'); ctx.bad(ctx.el.querySelector('.mine')); return void ctx.later(() => ctx.done(partial(), `Carbone! ${open.size} caselle scoperte su 54`), 1100); }
       dig(i); draw();
       if (open.size === 54) {
-        boom = 99; const used = seconds(clock, 300);
+        boom = 99; ctx.good(ctx.el.querySelector('.mine')); const used = seconds(clock, 300);
         ctx.later(() => ctx.done(clamp(100 - Math.max(0, used - 60) * 0.18, 60), `Campo ripulito in ${Math.round(used)} secondi`), 500);
       }
     };
@@ -234,7 +236,8 @@ export const unisci = {
     const go = (d) => {
       const r = mergeBoard(board, d);
       if (!r.moved) return;
-      board = r.board; total += r.gained; add(); draw();
+      const old = board; board = r.board; total += r.gained; add(); draw();
+      if (r.gained) { ctx.sound('point', Math.log2(r.gained)); [...area.children].forEach((c, i) => { if (r.board[i] > 2 && r.board[i] !== old[i] && r.gained >= r.board[i]) ctx.pop(c); }); } else ctx.sound('tap');
       if (total >= 2000) end('Obiettivo raggiunto');
       else if (!Object.values(KEYS).some((k) => mergeBoard(board, k).moved)) end('Nessuna mossa rimasta');
     };
@@ -256,8 +259,8 @@ function rush(ctx, { time, plus, minus, make }) {
     ctx.el.onclick = (e) => {
       const b = e.target.closest('[data-i]');
       if (!b || busy) return;
-      if (q.options[b.dataset.i] === q.answer) { right++; if (score() >= 100) return ctx.done(100, text()); return show(); }
-      wrong++; busy = true; b.classList.add('no');
+      if (q.options[b.dataset.i] === q.answer) { right++; ctx.sound('point', right % 13); if (score() >= 100) return ctx.done(100, text()); return show(); }
+      wrong++; busy = true; b.classList.add('no'); ctx.bad(b);
       ctx.later(() => { busy = false; show(); }, 450);
     };
   };
@@ -312,10 +315,10 @@ export const impronte = {
         const n = e.target.dataset.n;
         if (n === undefined || !live || found.has(+n) || e.target.classList.contains('no')) return;
         if (goal.has(+n)) {
-          found.add(+n); cells[n].classList.add('lit'); say();
-          if (found.size === goal.size) { live = false; round++; ctx.later(show, 650); }
+          found.add(+n); cells[n].classList.add('lit'); ctx.sound('point', found.size); ctx.pop(cells[n]); say();
+          if (found.size === goal.size) { live = false; round++; ctx.good(ctx.el.querySelector('.steps')); ctx.later(show, 650); }
         } else {
-          errors++; cells[n].classList.add('no'); say();
+          errors++; cells[n].classList.add('no'); ctx.bad(cells[n]); say();
           if (errors === 3) { live = false; goal.forEach((g) => cells[g].classList.add('lit')); ctx.later(end, 1200); }
         }
       };
@@ -377,7 +380,7 @@ export const filo = {
       tiles[n] = turn(tiles[n]);
       const done = draw() === 25;
       ctx.el.querySelector(`[data-n="${n}"]`).focus();
-      if (done) { over = true; const used = seconds(clock, 180); ctx.later(() => ctx.done(clamp(100 - Math.max(0, used - 40) * 0.4, 45), `Tutto acceso in ${Math.round(used)} secondi`), 700); }
+      if (done) { over = true; ctx.good(ctx.el.querySelector('.wires')); const used = seconds(clock, 180); ctx.later(() => ctx.done(clamp(100 - Math.max(0, used - 40) * 0.4, 45), `Tutto acceso in ${Math.round(used)} secondi`), 700); }
     };
     draw();
   },
@@ -394,7 +397,7 @@ export const trenino = {
     const place = () => { let p; do { p = [ctx.rng.int(1, W - 2), ctx.rng.int(1, H - 2)]; } while (train.some(([x, y]) => x === p[0] && y === p[1])); return p; };
     let gift = place();
     const end = () => ctx.done(got * 5, `${got} regali raccolti`);
-    const { canvas, label } = stage(ctx, (dt) => {
+    const { canvas, label, fx } = stage(ctx, (dt) => {
       if (!moving) return;
       wait -= dt;
       if (wait > 0) return;
@@ -402,9 +405,9 @@ export const trenino = {
       if (turns.length) way = turns.shift();
       const [dx, dy] = WAY[way], head = [train[0][0] + dx, train[0][1] + dy];
       const eats = head[0] === gift[0] && head[1] === gift[1], body = eats ? train : train.slice(0, -1);
-      if (head[0] < 0 || head[1] < 0 || head[0] >= W || head[1] >= H || body.some(([x, y]) => x === head[0] && y === head[1])) return end();
+      if (head[0] < 0 || head[1] < 0 || head[0] >= W || head[1] >= H || body.some(([x, y]) => x === head[0] && y === head[1])) return fx.crash(train[0][0] * C + 12, train[0][1] * C + 12, end);
       train = [head, ...body];
-      if (eats) { got++; label.textContent = `Regali: ${got}`; if (got === 20) return end(); gift = place(); }
+      if (eats) { got++; sfx('point', got % 13); fx.say('+5', head[0] * C + 12, head[1] * C); fx.burst(head[0] * C + 12, head[1] * C + 12); label.textContent = `Regali: ${got}`; if (got === 20) return end(); gift = place(); }
     }, (g) => {
       g.fillStyle = '#e9f5fa'; g.fillRect(0, 0, 360, 480);
       g.fillStyle = '#d6eaf3'; for (let y = 0; y < H; y++) for (let x = y % 2; x < W; x += 2) g.fillRect(x * C, y * C, C, C);
@@ -437,7 +440,7 @@ export const torre = {
     const floors = [{ x: 100, w: 160 }];
     let now = { x: 0, w: 160, dir: 1 }, view = 0;
     const end = () => ctx.done((floors.length - 1) * 5, `${floors.length - 1} piani su 20`);
-    const { canvas, label } = stage(ctx, (dt) => {
+    const { canvas, label, fx } = stage(ctx, (dt) => {
       now.x += now.dir * (130 + floors.length * 11) * dt;
       if (now.x < 0) { now.x = 0; now.dir = 1; }
       if (now.x + now.w > 360) { now.x = 360 - now.w; now.dir = -1; }
@@ -454,10 +457,16 @@ export const torre = {
     });
     label.textContent = 'Piani: 0';
     const drop = () => {
+      if (fx.frozen()) return;
       const top = floors.at(-1);
       let left = Math.max(top.x, now.x), right = Math.min(top.x + top.w, now.x + now.w);
-      if (Math.abs(now.x - top.x) < 5) { left = top.x; right = top.x + top.w; } // quasi perfetto: non si taglia
-      if (right - left < 3) return end();
+      if (Math.abs(now.x - top.x) < 5) { left = top.x; right = top.x + top.w; fx.say('Perfetto', left + top.w / 2, 440 - floors.length * 32 + view - 12); fx.burst(left + top.w / 2, 440 - floors.length * 32 + view, { count: 16 }); sfx('perfect'); } // quasi perfetto: non si taglia
+      else sfx('thud');
+      const line = 440 - floors.length * 32 + view, color = colors[floors.length % 5];
+      if (right - left < 3) return fx.crash(now.x + now.w / 2, line, end);
+      if (now.x < left - 0.5 && now.x + now.w > left) fx.debris(now.x, line, left - now.x, 30, color, -1);
+      if (now.x + now.w > right + 0.5 && right > now.x) fx.debris(right, line, now.x + now.w - right, 30, color, 1);
+      fx.shake(0.12);
       floors.push({ x: left, w: right - left });
       label.textContent = `Piani: ${floors.length - 1}`;
       if (floors.length === 21) return end();

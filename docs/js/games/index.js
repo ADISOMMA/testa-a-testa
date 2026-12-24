@@ -17,3 +17,6 @@ export const GAMES = [
 ];
 export const nameFor = (game, theme) => (theme !== 'natale' && game.neutral) || game.name;
 export const gameById = (id) => GAMES.find((g) => g.id === id);
+const BOXES = ['#d0103a', '#0b6f71', '#7b3fa0', '#2459a6'];
+/** Il colore del pacco accompagna il gioco dalla griglia alla finestra. */
+export const colorFor = (game) => BOXES[GAMES.indexOf(game) % BOXES.length];

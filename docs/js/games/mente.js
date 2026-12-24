@@ -97,6 +97,7 @@ function choices(ctx, { rounds, seconds }) {
         if (options[b.dataset.i] === answer) b.classList.add('ok');
         else if (b === button) b.classList.add('no');
       });
+      if (ok) ctx.good(button); else ctx.bad(ctx.el.querySelector('.options'));
       index++;
       ctx.later(step, 1100);
     };
@@ -175,9 +176,9 @@ export const indovinelli = {
         if (wait || !normalize(input.value)) return;
         if (list[i][2].includes(normalize(input.value))) {
           total += [20, 13, 7][tries]; solved++;
-          return next('Esatto!');
+          ctx.good(msg); return next('Esatto!');
         }
-        tries++;
+        tries++; ctx.bad(input);
         if (tries === 3) return next(`Era: ${list[i][2][0]}`);
         msg.textContent = `Non è questa. Aiuto: ${list[i][1]}`;
         input.select();
@@ -222,10 +223,10 @@ export const anagrammi = {
         used.push(+b.dataset.n); b.disabled = true; draw();
         if (used.length < word.length) return;
         if (used.map((n) => letters[n]).join('') === word) {
-          solved++; i++; slots.classList.add('ok'); ctx.el.onclick = null;
+          solved++; i++; slots.classList.add('ok'); ctx.good(slots); ctx.el.onclick = null;
           ctx.later(show, 500);
         } else {
-          slots.classList.add('no');
+          slots.classList.add('no'); ctx.bad(slots);
           ctx.later(() => {
             slots.classList.remove('no'); used.length = 0;
             ctx.el.querySelectorAll('.tiles button').forEach((x) => { x.disabled = false; });
@@ -268,6 +269,7 @@ export const cassaforte = {
       if (b.dataset.a === 'try' && guess.length === 4) {
         const r = judge(code, guess);
         rows.push({ guess, ...r }); guess = []; best = Math.max(best, r.exact);
+        if (r.exact === 4) ctx.good(ctx.el); else ctx.bad(ctx.el.querySelector('.slots'));
         if (r.exact === 4) return ctx.done([100, 100, 95, 88, 79, 68, 55, 42][rows.length - 1], `Aperta al tentativo ${rows.length}`);
         if (rows.length === 8) return ctx.done(best * 5, 'La cassaforte è rimasta chiusa');
       }
@@ -300,7 +302,7 @@ export const alberello = {
       if (n === undefined) return;
       lights = press(lights, +n); moves++; draw();
       ctx.el.querySelector(`[data-n="${n}"]`).focus();
-      if (lights.every(Boolean)) { ctx.el.onclick = null; ctx.later(() => ctx.done(clamp(100 - 3 * Math.max(0, moves - 5), 30), `Tutte accese in ${moves} mosse`), 400); }
+      if (lights.every(Boolean)) { ctx.good(ctx.el.querySelector('.bulbs')); ctx.el.onclick = null; ctx.later(() => ctx.done(clamp(100 - 3 * Math.max(0, moves - 5), 30), `Tutte accese in ${moves} mosse`), 400); }
     };
     draw();
   },

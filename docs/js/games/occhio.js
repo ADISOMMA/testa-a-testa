@@ -22,9 +22,10 @@ export const memoria = {
       const [x, y] = open;
       if (cards[x.dataset.n] === cards[y.dataset.n]) {
         open = []; found++;
-        [x, y].forEach((c) => c.classList.add('ok'));
+        [x, y].forEach((c) => { c.classList.add('ok'); ctx.good(c); });
         if (found === 8) ctx.later(() => ctx.done(clamp(100 - 4 * Math.max(0, moves - 11), 35), `Finito in ${moves} tentativi`), 500);
       } else {
+        ctx.sound('slide');
         ctx.later(() => {
           [x, y].forEach((c) => { c.classList.remove('up'); c.innerHTML = ''; c.setAttribute('aria-label', `Carta ${+c.dataset.n + 1}`); });
           open = [];
@@ -43,7 +44,7 @@ export const luci = {
     let length = 3, at = 0, listening = false;
     ctx.el.innerHTML = `<p class="count" role="status"></p><div class="simon">${names.map((n, i) => `<button data-n="${i}" class="c${i}" aria-label="Luce ${n}">${i + 1}</button>`).join('')}</div>`;
     const label = ctx.el.querySelector('.count'), lamps = [...ctx.el.querySelectorAll('.simon button')];
-    const flash = (i, ms) => { lamps[i].classList.add('lit'); ctx.later(() => lamps[i].classList.remove('lit'), ms); };
+    const flash = (i, ms) => { ctx.sound('lamp', i); lamps[i].classList.add('lit'); ctx.later(() => lamps[i].classList.remove('lit'), ms); };
     const show = () => {
       listening = false; at = 0; label.textContent = `Guarda: ${length} luci`;
       const gap = Math.max(380, 700 - length * 28);
@@ -55,10 +56,10 @@ export const luci = {
       if (n === undefined || !listening) return;
       flash(+n, 180);
       const rounds = length - 3;
-      if (+n !== seq[at]) { listening = false; return ctx.later(() => ctx.done(rounds * 10, `Sequenza più lunga: ${rounds ? length - 1 : 'nessuna'}`), 500); }
+      if (+n !== seq[at]) { listening = false; ctx.bad(ctx.el.querySelector('.simon')); return ctx.later(() => ctx.done(rounds * 10, `Sequenza più lunga: ${rounds ? length - 1 : 'nessuna'}`), 500); }
       if (++at < length) return;
       if (length === 12) { listening = false; return ctx.later(() => ctx.done(100, 'Tutte e 12 le luci'), 400); }
-      length++; listening = false; label.textContent = 'Giusto!'; ctx.later(show, 600);
+      length++; listening = false; label.textContent = 'Giusto!'; ctx.good(label); ctx.later(show, 600);
     };
     show();
   },
@@ -79,7 +80,7 @@ export const intruso = {
       ctx.el.onclick = (e) => {
         const b = e.target.closest('[data-n]');
         if (!b) return;
-        if (+b.dataset.n === odd) { round++; show(); } else if (!b.disabled) { wrong++; b.disabled = true; }
+        if (+b.dataset.n === odd) { round++; ctx.good(b); show(); } else if (!b.disabled) { wrong++; ctx.bad(b); b.disabled = true; }
       };
     };
     show();
@@ -110,7 +111,7 @@ export const puzzle = {
       if (!neighbours(hole).includes(n)) return;
       move(n); moves++; draw();
       if (right() === 8) {
-        ctx.el.onclick = null;
+        ctx.el.onclick = null; ctx.good(ctx.el.querySelector('.slide'));
         const used = (1 - clock.stop()) * 240;
         ctx.later(() => ctx.done(clamp(100 - Math.max(0, used - 40) * 0.33, 34), `Risolto in ${Math.round(used)} secondi`), 350);
       }
@@ -163,7 +164,7 @@ export const ghiaccio = {
     const draw = () => {
       const l = levels[n];
       ctx.el.innerHTML = `<p class="count">Lago ${n + 1} di 3, mosse ${moves}, si può fare in ${l.best}</p>
-        <div class="ice">${Array.from({ length: SIDE * SIDE }, (_, i) => `<span class="${l.rocks.has(i) ? 'rock' : ''}">${i === at ? icon('renna') : i === l.goal ? icon('stella') : ''}</span>`).join('')}</div>
+        <div class="ice">${Array.from({ length: SIDE * SIDE }, (_, i) => `<span class="${l.rocks.has(i) ? 'rock' : ''}">${i === at ? icon('slitta') : i === l.goal ? icon('stella') : ''}</span>`).join('')}</div>
         <div class="pad"><button data-d="ArrowUp" aria-label="Su">▲</button><button data-d="ArrowLeft" aria-label="Sinistra">◀</button><button data-d="ArrowDown" aria-label="Giù">▼</button><button data-d="ArrowRight" aria-label="Destra">▶</button></div>
         <button class="link" data-d="reset">Torna alla partenza</button>`;
     };
@@ -173,8 +174,9 @@ export const ghiaccio = {
       if (d === 'reset') { at = l.start; return draw(); } // le mosse già fatte restano
       const to = slide(l, at, DIRS[d]);
       if (to === at) return;
-      at = to; moves++; draw();
+      at = to; moves++; draw(); ctx.sound('slide');
       if (at !== l.goal) return;
+      ctx.good(ctx.el.querySelector('.ice'));
       total += (100 / 3) * clamp(1 - 0.06 * (moves - l.best), 0.4, 1);
       busy = true;
       ctx.later(() => {

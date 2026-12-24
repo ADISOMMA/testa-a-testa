@@ -1,3 +1,4 @@
+import { art as custom } from './art.js';
 // Disegni originali su griglia 48x48. Usati nei pacchi e dentro i giochi.
 const art = {
   stella: '<path d="M24 4l6 13 14 2-10 10 2 15-12-7-12 7 2-15L4 19l14-2z" fill="#ffcf33"/>',
@@ -16,16 +17,17 @@ const art = {
   numeri: '<rect x="4" y="4" width="18" height="18" fill="#ffcf33"/><rect x="26" y="4" width="18" height="18" fill="#ff8fa6"/><rect x="4" y="26" width="18" height="18" fill="#13adaf"/><path d="M29 35h12M35 29v12" stroke="#4a0a1f" stroke-width="4"/>',
   fumetto: '<path d="M4 6h40v28H24L12 45V34H4z" fill="#fff" stroke="#4a0a1f" stroke-width="2.500"/><path d="M19 16c0-7 11-7 11 0 0 4-5 4-5 8" fill="none" stroke="#d0103a" stroke-width="4"/><circle cx="25" cy="29" r="2.500" fill="#d0103a"/>',
   lettere: '<rect x="3" y="12" width="20" height="24" rx="3" fill="#ffcf33" transform="rotate(-8 13 24)"/><rect x="25" y="12" width="20" height="24" rx="3" fill="#fff" stroke="#4a0a1f" transform="rotate(8 35 24)"/><path d="M9 31l4-13 4 13M10 27h6M32 18v13h7" fill="none" stroke="#4a0a1f" stroke-width="3"/>',
+  slitta: '<path d="M4 40h34c6 0 8-4 7-8" fill="none" stroke="#a86400" stroke-width="3.500" stroke-linecap="round"/><path d="M12 34v6M31 34v6" stroke="#a86400" stroke-width="3"/><path d="M5 14c5 0 6 3 7 10h16c5 0 6-5 7-10h7c0 13-4 21-12 21H13C7 35 5 26 5 14z" fill="#d0103a"/><path d="M14 12h12v12H14z" fill="#13adaf"/><path d="M18.500 12h3v12h-3z" fill="#ffcf33"/>',
   renna: '<path d="M14 15C6 12 5 7 6 3M10 11l-6 0M34 15c8-3 9-8 8-12M38 11h6" stroke="#7a4520" stroke-width="3.500" fill="none" stroke-linecap="round"/><path d="M13 18c0-7 22-7 22 0 0 12-4 26-11 26S13 30 13 18z" fill="#a8642f"/><circle cx="19" cy="22" r="2" /><circle cx="29" cy="22" r="2"/><circle cx="24" cy="37" r="5" fill="#d0103a"/>',
 };
 export const iconNames = Object.keys(art);
 export const icon = (name, attrs = '') =>
-  `<svg viewBox="0 0 48 48" aria-hidden="true" ${attrs}>${art[name] || ''}</svg>`;
+  (custom(name) ? `<img class="ico" src="${custom(name)}" alt="" draggable="false" ${attrs}>` : `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" ${attrs}>${art[name] || ''}</svg>`);
 
 /** La stessa icona come immagine, per i giochi su canvas. */
 export function iconImage(name) {
   const img = new Image();
-  img.src = 'data:image/svg+xml,' + encodeURIComponent(
+  img.src = custom(name) ?? 'data:image/svg+xml,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48">${art[name]}</svg>`);
   return img;
 }
