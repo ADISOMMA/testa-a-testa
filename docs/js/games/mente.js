@@ -247,30 +247,34 @@ export function judge(code, guess) {
   return { exact, moved: common - exact };
 }
 
+/** Cinque simboli tutti diversi, scelti fra sette. */
+export const SAFE = ['stella', 'albero', 'campana', 'pallina', 'calza', 'candela', 'bastoncino'];
+export const makeSafe = (rng) => rng.shuffle(SAFE).slice(0, 5);
+
 export const cassaforte = {
   id: 'cassaforte', name: 'La cassaforte degli elfi', neutral: 'La cassaforte', kind: 'Logica', icon: 'lucchetto',
-  rules: 'Trova la combinazione di quattro simboli in otto tentativi. I simboli si possono ripetere. A ogni prova sai quanti sono al posto giusto e quanti sono giusti ma altrove.',
+  rules: 'Trova la combinazione di cinque simboli, tutti diversi, in otto tentativi. A ogni prova sai quanti sono al posto giusto e quanti fanno parte del codice ma vanno spostati. Tocca un simbolo già messo per toglierlo. Hai cinque minuti.',
   play(ctx) {
-    const set = ['stella', 'albero', 'campana', 'pallina', 'calza', 'candela'];
-    const code = Array.from({ length: 4 }, () => ctx.rng.pick(set));
+    const code = makeSafe(ctx.rng);
     const rows = []; let guess = [], best = 0;
     ctx.clock(300, () => ctx.done(best * 5, 'Tempo scaduto'));
     const draw = () => {
-      ctx.el.innerHTML = `<div class="guesses">${rows.map((r) => `<div>${r.guess.map((g) => icon(g)).join('')}<p><b>${r.exact}</b> a posto, <b>${r.moved}</b> altrove</p></div>`).join('') || '<p class="count">Scegli quattro simboli per il primo tentativo.</p>'}</div>
-        <div class="slots icons">${[0, 1, 2, 3].map((n) => `<span>${guess[n] ? icon(guess[n]) : ''}</span>`).join('')}</div>
-        <div class="tiles icons">${set.map((s) => `<button data-s="${s}" aria-label="${s}">${icon(s)}</button>`).join('')}</div>
-        <div class="row"><button class="soft" data-a="undo">Togli l'ultimo</button><button class="main" data-a="try" ${guess.length < 4 ? 'disabled' : ''}>Prova (${8 - rows.length} rimasti)</button></div>`;
+      ctx.el.innerHTML = `<div class="guesses">${rows.map((r) => `<div>${r.guess.map((g) => icon(g)).join('')}<p><b>${r.exact}</b> a posto, <b>${r.moved}</b> da spostare</p></div>`).join('') || '<p class="count">Scegli cinque simboli per il primo tentativo.</p>'}</div>
+        <div class="slots icons">${[0, 1, 2, 3, 4].map((n) => (guess[n] ? `<button data-s="${guess[n]}" aria-label="Togli ${guess[n]}">${icon(guess[n])}</button>` : '<span></span>')).join('')}</div>
+        <div class="tiles icons">${SAFE.map((s) => `<button data-s="${s}" aria-label="${s}" ${guess.includes(s) || guess.length === 5 ? 'disabled' : ''}>${icon(s)}</button>`).join('')}</div>
+        <div class="row"><button class="soft" data-a="undo">Togli l'ultimo</button><button class="main" data-a="try" ${guess.length < 5 ? 'disabled' : ''}>Prova (${8 - rows.length} rimasti)</button></div>`;
     };
     ctx.el.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.s && guess.length < 4) guess.push(b.dataset.s);
+      const s = b.dataset.s;
+      if (s) { if (guess.includes(s)) guess = guess.filter((x) => x !== s); else if (guess.length < 5) guess.push(s); }
       if (b.dataset.a === 'undo') guess.pop();
-      if (b.dataset.a === 'try' && guess.length === 4) {
+      if (b.dataset.a === 'try' && guess.length === 5) {
         const r = judge(code, guess);
         rows.push({ guess, ...r }); guess = []; best = Math.max(best, r.exact);
-        if (r.exact === 4) ctx.good(ctx.el); else ctx.bad(ctx.el.querySelector('.slots'));
-        if (r.exact === 4) return ctx.done([100, 100, 95, 88, 79, 68, 55, 42][rows.length - 1], `Aperta al tentativo ${rows.length}`);
+        if (r.exact === 5) ctx.good(ctx.el); else ctx.bad(ctx.el.querySelector('.slots'));
+        if (r.exact === 5) return ctx.done([100, 100, 100, 95, 88, 78, 66, 52][rows.length - 1], `Aperta al tentativo ${rows.length}`);
         if (rows.length === 8) return ctx.done(best * 5, 'La cassaforte è rimasta chiusa');
       }
       draw();

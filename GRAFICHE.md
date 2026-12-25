@@ -100,6 +100,14 @@ Il pacco che cade, il premio del trenino e l'icona dei regali. Formato: 512 x 51
 Teal gift box with yellow ribbon and big bow, slight three quarter view. Single isolated object, centered, fully visible, small even margin, transparent background (PNG with alpha), no ground shadow. Style: modern flat vector illustration with soft shading, chunky rounded shapes, thick clean silhouettes, subtle grain, warm playful party-game mood. Limited palette: holly red #D0103A, ribbon yellow #FFCF33, teal #0B6F71, purple #7B3FA0, blue #2459A6, blush pink #FFDBE3, dark burgundy #4A0A1F for outlines and details. No text, no letters, no numbers, no logos, no watermark. Original characters only.
 ```
 
+### `regalo-oro`
+
+Il pacco raro che vale triplo in Acchiappa i pacchi. Formato: 512 x 512, sfondo trasparente.
+
+```text
+Golden gift box with red ribbon and big bow, slight three quarter view, a few sparkles. Single isolated object, centered, fully visible, small even margin, transparent background (PNG with alpha), no ground shadow. Same style, palette and rendering as the reference image. No text, no letters, no numbers, no logos, no watermark.
+```
+
 ### `slitta`
 
 La slitta sul ghiaccio, vista di lato verso destra. Formato: 512 x 512, sfondo trasparente.

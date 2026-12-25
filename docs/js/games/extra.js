@@ -1,6 +1,6 @@
 // Secondo gruppo di giochi: griglie, parole, calcolo e canvas.
 import { clamp } from '../core.js';
-import { iconImage } from '../icons.js';
+import { icon, iconImage } from '../icons.js';
 import { sfx } from '../fx.js';
 import { stage, sky } from './riflessi.js';
 
@@ -218,20 +218,25 @@ export function mergeBoard(board, dir) {
   }
   return { board: next, gained, moved: next.some((v, i) => v !== board[i]) };
 }
+/** La scala delle figure: due uguali diventano la successiva, sempre un po' più grande. */
+const LADDER = ['bastoncino', 'stella', 'pallina', 'campana', 'candela', 'calza', 'regalo', 'renna', 'albero', 'pupazzo'];
+const step = (v) => Math.min(LADDER.length, Math.log2(v)) - 1;
 export const unisci = {
-  id: 'unisci', name: 'Unisci i pacchi', neutral: 'Unisci i numeri', kind: 'Strategia', icon: 'regalo',
-  rules: 'Fai scorrere tutta la griglia con le frecce o il dito: due pacchi uguali si uniscono e il valore raddoppia. Ogni 20 punti uniti ne vale uno in classifica, e a 2000 hai finito. Hai due minuti e mezzo.',
+  id: 'unisci', name: 'Unisci i pacchi', neutral: 'Unisci le figure', kind: 'Strategia', icon: 'regalo',
+  rules: 'Fai scorrere tutta la griglia con le frecce o il dito: due figure uguali si uniscono e diventano la successiva, più grande e di maggior valore. Sotto la griglia vedi la scala. Fai più unioni che puoi in due minuti e mezzo: a 2000 punti uniti hai finito.',
   play(ctx) {
     let board = Array(16).fill(0), total = 0;
     const add = () => { const free = board.flatMap((v, i) => (v ? [] : [i])); if (free.length) board[ctx.rng.pick(free)] = ctx.rng.next() < 0.88 ? 2 : 4; };
-    const end = (why) => ctx.done(total / 20, `${why}, pacco più grande ${Math.max(...board)}`);
+    const end = (why) => ctx.done(total / 20, `${why}, figura più alta: ${LADDER[step(Math.max(...board))]}`);
     add(); add();
     ctx.clock(150, () => end('Tempo scaduto'));
-    ctx.el.innerHTML = '<p class="count" role="status"></p><div class="merge"></div><div class="pad"><button data-d="su" aria-label="Su">▲</button><button data-d="sinistra" aria-label="Sinistra">◀</button><button data-d="giu" aria-label="Giù">▼</button><button data-d="destra" aria-label="Destra">▶</button></div>';
+    ctx.el.innerHTML = '<p class="count" role="status"></p><div class="merge"></div><div class="ladder" aria-hidden="true"></div><div class="pad"><button data-d="su" aria-label="Su">▲</button><button data-d="sinistra" aria-label="Sinistra">◀</button><button data-d="giu" aria-label="Giù">▼</button><button data-d="destra" aria-label="Destra">▶</button></div>';
     const area = ctx.el.querySelector('.merge');
     const draw = () => {
-      ctx.el.querySelector('.count').textContent = `Punti uniti: ${total}`;
-      area.innerHTML = board.map((v) => `<span class="${v ? `v${Math.min(9, Math.log2(v))}` : ''}">${v || ''}</span>`).join('');
+      ctx.el.querySelector('.count').textContent = `Punti uniti: ${total} su 2000`;
+      area.innerHTML = board.map((v) => (v ? `<span class="v${step(v) + 1}" style="--z:${46 + step(v) * 6}%" role="img" aria-label="${LADDER[step(v)]}">${icon(LADDER[step(v)])}</span>` : '<span></span>')).join('');
+      const top = step(Math.max(...board));
+      ctx.el.querySelector('.ladder').innerHTML = LADDER.slice(0, 9).map((k, i) => `<span class="${i <= top ? 'on' : ''}">${icon(k)}</span>`).join('');
     };
     const go = (d) => {
       const r = mergeBoard(board, d);

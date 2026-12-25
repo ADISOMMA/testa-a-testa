@@ -155,7 +155,9 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0;margin-bot
 .mine i{width:0;height:0;border-left:15px solid #d0103a;border-top:9px solid transparent;border-bottom:9px solid transparent}
 .merge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:min(100%,320px);background:color-mix(in srgb,var(--ink) 22%,#fff);padding:7px;border-radius:8px;touch-action:none}
 .merge span{aspect-ratio:1;border-radius:5px;display:grid;place-items:center;font:400 28px/1 "Lilita One",sans-serif;background:rgba(255,255,255,.45);color:#fff}
-.merge .v1{background:#fff;color:#4a0a1f}.merge .v2{background:#ffe9a8;color:#4a0a1f}.merge .v3{background:#ffcf33;color:#4a0a1f}.merge .v4{background:#0b6f71}.merge .v5{background:#2459a6}.merge .v6{background:#7b3fa0}.merge .v7{background:#d0103a}.merge .v8{background:#8e0c2a}.merge .v9{background:#241a22}
+.merge .v1{background:#ffc9d3}.merge .v2{background:#fff}.merge .v3{background:#fff0c2}.merge .v4{background:#d5f0e6}.merge .v5{background:#e7dcf6}.merge .v6{background:#d5e6ff}.merge .v7{background:#ffcf33}.merge .v8{background:#9fdcd6}.merge .v9{background:#ff9db4}.merge .v10{background:#8fc7f2}
+.merge .ico{display:block;width:var(--z);height:var(--z)}
+.ladder{display:flex;gap:3px;align-items:center;justify-content:center;width:min(100%,340px)}.ladder span{flex:1;opacity:.3;filter:grayscale(1)}.ladder .on{opacity:1;filter:none}.ladder .ico{display:block;width:100%;max-width:30px;margin:auto}
 .flash{font:400 clamp(44px,13vw,68px)/1.1 "Lilita One",sans-serif;text-align:center;min-height:1.2em}.flash b{font-weight:400}
 .steps,.wires{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(100%,360px)}
 .steps button{aspect-ratio:1;border-radius:6px;background:#cfe6f0}.steps .lit{background:var(--red)}.steps .no{background:#4b4147}
@@ -176,7 +178,7 @@ input[type=range]{width:min(100%,460px);padding:0;border:0;accent-color:var(--re
 @media(max-width:480px){
   .parcels{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.two{grid-template-columns:minmax(0,1fr)}
   .checks,.choice{grid-template-columns:minmax(0,1fr)}.question{font-size:19px}.field{padding:14px 12px}
-  .guesses p{font-size:14px}.guesses .ico{width:25px;height:25px}.slots span{width:30px;font-size:17px}.slots.icons span{width:54px}
+  .guesses p{font-size:14px}.guesses .ico{width:25px;height:25px}.slots span{width:30px;font-size:17px}.slots.icons :is(span,button){width:52px}
   .words{grid-template-columns:repeat(5,40px)}.words span{height:40px}
 }
 
@@ -254,6 +256,9 @@ body{min-height:100dvh}
 .steps3 .s1 span:last-child{height:112px}.steps3 .s2 span:last-child{height:84px;background:#dfe3ec}.steps3 .s3 span:last-child{background:#efb98a}
 .fresh .steps3 li{animation:rise 700ms var(--back) both;animation-delay:.5s}.fresh .steps3 .s2{animation-delay:.3s}.fresh .steps3 .s3{animation-delay:.1s}
 @keyframes rise{from{opacity:0;transform:translateY(70px)}}
+
+.slots.icons{gap:5px}.slots.icons button{background:var(--ribbon);border-radius:4px}
+.ice{position:relative}.sled{position:absolute;left:0;top:0;width:12.5%;height:12.5%;padding:2px;z-index:1;pointer-events:none}.trail{position:absolute;box-sizing:content-box;margin:-4px;padding:4px;border-radius:5px;background:rgba(255,255,255,.75);pointer-events:none}
 
 /* Finestre e partite */
 dialog{border-radius:14px;opacity:1;transform:none;transition:opacity 220ms var(--out),transform 260ms var(--out);box-shadow:0 24px 60px rgba(30,4,20,.45)}

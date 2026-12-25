@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rngFrom, ranking, pickState, openings, isOver, shortName, recordRank, esc } from '../docs/js/core.js';
-import { judge, makeSeries, normalize, press } from '../docs/js/games/mente.js';
+import { makeDrops } from '../docs/js/games/riflessi.js';
+import { SAFE, makeSafe, judge, makeSeries, normalize, press } from '../docs/js/games/mente.js';
 import { mark, makeSudoku, countSudoku, makeField, around, mergeBoard, makeWires, litTiles, makeSum } from '../docs/js/games/extra.js';
 import { TRIPLES, compute, makePyramid, ropeBeats, CAKES, share, makeCrowd } from '../docs/js/games/party.js';
 import { GAMES } from '../docs/js/games/index.js';
@@ -130,4 +131,16 @@ test('classifica di sempre: ordine e nomi accorciati', () => {
   assert.ok(recordRank(80, 1000) > recordRank(80, 2000));
   assert.equal(shortName('Ada Maria Rossi'), 'Ada R.'); assert.equal(shortName(' Ada '), 'Ada'); assert.equal(shortName(null), 'Senza nome');
   assert.equal(esc('<b>"'), '&lt;b&gt;&quot;');
+});
+
+test('cassaforte: cinque simboli tutti diversi', () => {
+  for (let i = 0; i < 50; i++) { const c = makeSafe(rngFrom(`c${i}`)); assert.equal(new Set(c).size, 5); assert.ok(c.every((x) => SAFE.includes(x))); }
+});
+
+test('acchiappa i pacchi: tutto arriva al sacco entro 25 secondi', () => {
+  for (let i = 0; i < 50; i++) {
+    const d = makeDrops(rngFrom(`d${i}`));
+    assert.ok(d.length > 40 && d.some((x) => x.gold) && d.some((x) => x.coal));
+    d.forEach((x) => assert.ok(x.t + 470 / x.speed <= 25));
+  }
 });

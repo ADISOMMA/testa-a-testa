@@ -79,23 +79,28 @@ export const renna = {
   },
 };
 
+const RUSH = 25, COAL = 3;
+/** Cosa cade in 25 secondi: ritmo crescente, un pacco dorato ogni otto. Tutto arriva a terra prima della fine. */
+export function makeDrops(rng) {
+  const items = [];
+  for (let i = 0, t = 0.2, n = 0; ; i++) {
+    t += Math.max(0.3, 0.62 - i * 0.012);
+    const coal = i > 2 && rng.next() < 0.24, gold = !coal && ++n % 8 === 0, speed = (200 + i * 4.5) * (gold ? 1.25 : 1);
+    if (t + 470 / speed > RUSH) return items;
+    items.push({ t, x: rng.int(28, 332), coal, gold, worth: coal ? 0 : gold ? 3 : 1, speed, y: -30 });
+  }
+}
 export const regali = {
   id: 'regali', name: 'Acchiappa i pacchi', kind: 'Abilità', icon: 'regalo',
-  rules: 'Sposta il sacco con il dito, il mouse o le frecce. Prendi i pacchi ed evita il carbone, che toglie 8 punti. Dura circa 40 secondi.',
+  rules: 'Sposta il sacco con il dito, il mouse o le frecce. Hai 25 secondi per prendere più pacchi che puoi: quelli dorati valgono triplo. Ogni pezzo di carbone ti ruba 3 secondi.',
   play(ctx) {
-    let t = 0;
-    const items = [];
-    for (let i = 0; t < 36; i++) {
-      t += Math.max(0.42, 0.95 - i * 0.012);
-      items.push({ t, x: ctx.rng.int(28, 332), coal: ctx.rng.next() < 0.24, speed: 165 + i * 3.2, y: -30 });
-    }
-    const gifts = items.filter((i) => !i.coal).length;
-    const box = iconImage('regalo'), keys = {};
-    let x = 180, time = 0, got = 0, coal = 0, squash = 0;
+    const items = makeDrops(ctx.rng), all = items.reduce((s, i) => s + i.worth, 0);
+    const box = iconImage('regalo'), golden = iconImage('regalo-oro'), keys = {};
+    let x = 180, time = 0, got = 0, coal = 0, squash = 0, limit = RUSH, alarm = 5;
     const { canvas, label, fx } = stage(ctx, (dt) => {
       time += dt; squash = Math.max(0, squash - dt * 5);
-      if (keys.ArrowLeft) x -= 420 * dt;
-      if (keys.ArrowRight) x += 420 * dt;
+      if (keys.ArrowLeft) x -= 620 * dt;
+      if (keys.ArrowRight) x += 620 * dt;
       x = clamp(x, 38, 322);
       for (const i of items) {
         if (i.gone || time < i.t) continue;
@@ -103,11 +108,13 @@ export const regali = {
         if (i.y > 408 && i.y < 440 && Math.abs(i.x - x) < 48) {
           i.gone = true;
           squash = 1;
-          if (i.coal) { coal++; fx.shake(0.45); fx.say('-8', x, 390, '#ff8fa6'); fx.burst(x, 410, { colors: ['#14101a', '#55506a'] }); sfx('bad'); buzz(45); } else { got++; fx.say('+1', x, 390); fx.burst(x, 410); sfx('point', got % 13); }
-          label.textContent = `Pacchi: ${got}, carbone: ${coal}`;
+          if (i.coal) { coal++; limit -= COAL; fx.shake(0.45); fx.say(`-${COAL} s`, x, 390, '#ff8fa6'); fx.burst(x, 410, { colors: ['#14101a', '#55506a'] }); sfx('bad'); buzz(45); } else { got += i.worth; fx.say(`+${i.worth}`, x, 390, i.gold ? '#ffcf33' : '#fff'); fx.burst(x, 410, i.gold ? { count: 26, speed: 210 } : {}); if (i.gold) sfx('perfect'); else sfx('point', got % 13); }
+          label.textContent = `Raccolti: ${got}`;
         } else if (i.y > 510) i.gone = true;
       }
-      if (items.every((i) => i.gone)) ctx.done(clamp((100 * got) / gifts - coal * 8), `${got} pacchi su ${gifts}, ${coal} pezzi di carbone`);
+      const left = limit - time;
+      if (left <= alarm && left > 0) { sfx('count'); alarm = Math.ceil(left) - 1; }
+      if (left <= 0) ctx.done(clamp((100 * got) / (all * 0.9)), `Raccolti ${got} su ${all}${coal ? `, ${coal * COAL} secondi persi per il carbone` : ', senza toccare carbone'}`); // con il 90% si arriva a 100
     }, (g) => {
       sky(g);
       items.forEach((i) => {
@@ -117,7 +124,7 @@ export const regali = {
         else if (i.coal) {
           g.fillStyle = '#14101a'; g.strokeStyle = '#a9b6cc'; g.lineWidth = 2.5;
           g.beginPath(); g.moveTo(i.x - 15, i.y + 9); g.lineTo(i.x - 9, i.y - 13); g.lineTo(i.x + 9, i.y - 11); g.lineTo(i.x + 16, i.y + 5); g.lineTo(i.x + 3, i.y + 15); g.closePath(); g.fill(); g.stroke();
-        } else if (box.complete) { g.save(); g.translate(i.x, i.y); g.rotate(Math.sin(time * 3 + i.t) * 0.25); g.drawImage(box, -20, -20, 40, 40); g.restore(); }
+        } else if (box.complete) { g.save(); g.translate(i.x, i.y); g.rotate(Math.sin(time * 3 + i.t) * 0.25); if (i.gold) { g.fillStyle = 'rgba(255,207,51,.35)'; g.beginPath(); g.arc(0, 0, 30 + Math.sin(time * 12) * 3, 0, 7); g.fill(); } g.drawImage(i.gold && golden.complete ? golden : box, -20, -20, 40, 40); g.restore(); }
       });
       g.fillStyle = '#fff'; g.fillRect(0, 462, 360, 18);
       g.save(); g.translate(x, 468); g.scale(1 + squash * 0.12, 1 - squash * 0.14); g.translate(-x, -468);
@@ -127,8 +134,11 @@ export const regali = {
       g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(x - 26, 444, 7, 15, 0.2, 0, 7); g.fill();
       g.fillStyle = '#ffcf33'; g.beginPath(); g.roundRect(x - 43, 410, 86, 13, 6); g.fill(); }
       g.restore();
+      const left = clamp((limit - time) / RUSH, 0, 1);
+      g.fillStyle = 'rgba(10,15,45,.55)'; g.beginPath(); g.roundRect(14, 12, 332, 16, 8); g.fill();
+      g.fillStyle = left < 0.2 ? '#ff3b5f' : '#ffcf33'; g.beginPath(); g.roundRect(17, 15, Math.max(10, 326 * left), 10, 5); g.fill();
     });
-    label.textContent = 'Pacchi: 0, carbone: 0';
+    label.textContent = 'Raccolti: 0';
     const follow = (e) => { const r = canvas.getBoundingClientRect(); x = ((e.clientX - r.left) / r.width) * 360; };
     ctx.on(canvas, 'pointermove', follow); ctx.on(canvas, 'pointerdown', follow);
     ctx.on(document, 'keydown', (e) => { if (e.key.startsWith('Arrow')) { keys[e.key] = true; e.preventDefault(); } });

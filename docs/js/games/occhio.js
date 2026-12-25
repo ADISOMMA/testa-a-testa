@@ -1,6 +1,7 @@
 // Memoria, osservazione e rompicapi visivi.
 import { clamp } from '../core.js';
 import { icon } from '../icons.js';
+import { calm } from '../fx.js';
 
 export const memoria = {
   id: 'memoria', name: 'Coppie di Natale', neutral: 'Trova le coppie', kind: 'Memoria', icon: 'pallina',
@@ -161,21 +162,49 @@ export const ghiaccio = {
     const levels = [makeIce(ctx.rng, 4, 5), makeIce(ctx.rng, 6, 7), makeIce(ctx.rng, 7, 10)];
     let n = 0, at = levels[0].start, moves = 0, total = 0, busy = false;
     ctx.clock(240, () => ctx.done(total, `${n} laghi su 3`));
+    let sled, facing = 1, queue = [];
+    const spot = (i) => `translate(${(i % SIDE) * 100}%, ${Math.floor(i / SIDE) * 100}%)`;
+    const count = () => { ctx.el.querySelector('.count').textContent = `Lago ${n + 1} di 3, mosse ${moves}, si può fare in ${levels[n].best}`; };
     const draw = () => {
       const l = levels[n];
-      ctx.el.innerHTML = `<p class="count">Lago ${n + 1} di 3, mosse ${moves}, si può fare in ${l.best}</p>
-        <div class="ice">${Array.from({ length: SIDE * SIDE }, (_, i) => `<span class="${l.rocks.has(i) ? 'rock' : ''}">${i === at ? icon('slitta') : i === l.goal ? icon('stella') : ''}</span>`).join('')}</div>
+      queue = []; facing = 1;
+      ctx.el.innerHTML = `<p class="count"></p>
+        <div class="ice">${Array.from({ length: SIDE * SIDE }, (_, i) => `<span class="${l.rocks.has(i) ? 'rock' : ''}">${i === l.goal ? icon('stella') : ''}</span>`).join('')}<div class="sled" style="transform:${spot(at)}">${icon('slitta')}</div></div>
         <div class="pad"><button data-d="ArrowUp" aria-label="Su">▲</button><button data-d="ArrowLeft" aria-label="Sinistra">◀</button><button data-d="ArrowDown" aria-label="Giù">▼</button><button data-d="ArrowRight" aria-label="Destra">▶</button></div>
         <button class="link" data-d="reset">Torna alla partenza</button>`;
+      sled = ctx.el.querySelector('.sled'); count();
+    };
+    /** La slitta percorre davvero il ghiaccio: parte piano, prende velocità e urta contro il masso. */
+    const glide = (from, to, [dx, dy], then) => {
+      if (dx) facing = dx;
+      sled.firstElementChild.style.transform = `scaleX(${facing})`;
+      sled.style.transform = spot(to);
+      if (calm()) return then();
+      const cells = Math.abs((to % SIDE) - (from % SIDE)) + Math.abs(Math.floor(to / SIDE) - Math.floor(from / SIDE)), time = 110 + cells * 52;
+      const trail = document.createElement('i'); trail.className = 'trail';
+      const [x0, y0, x1, y1] = [from % SIDE, Math.floor(from / SIDE), to % SIDE, Math.floor(to / SIDE)];
+      trail.style.cssText = `left:${(Math.min(x0, x1) + 0.5) * 12.5}%;top:${(Math.min(y0, y1) + 0.5) * 12.5}%;width:${Math.abs(x1 - x0) * 12.5}%;height:${Math.abs(y1 - y0) * 12.5}%;transform-origin:${dx < 0 ? 'right' : 'left'} ${dy < 0 ? 'bottom' : 'top'}`;
+      sled.before(trail);
+      trail.animate([{ transform: dx ? 'scaleX(0)' : 'scaleY(0)', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.4 }, { transform: 'none', opacity: 0 }], { duration: time * 2.5, easing: 'linear' }).onfinish = () => trail.remove();
+      sled.animate([{ transform: spot(from) }, { transform: spot(to) }], { duration: time, easing: 'cubic-bezier(.45,.05,.75,.8)' });
+      ctx.later(() => {
+        sled.firstElementChild.animate([{ translate: '0 0' }, { translate: `${dx * 9}% ${dy * 9}%`, offset: 0.3 }, { translate: `${-dx * 5}% ${-dy * 5}%`, offset: 0.65 }, { translate: '0 0' }], { duration: 170 });
+        then();
+      }, time);
     };
     const go = (d) => {
-      if (busy) return;
+      if (busy) { if (d !== 'reset' && queue.length < 2 && at !== levels[n]?.goal) queue.push(d); return; } // le mosse premute in anticipo aspettano il loro turno
       const l = levels[n];
       if (d === 'reset') { at = l.start; return draw(); } // le mosse già fatte restano
-      const to = slide(l, at, DIRS[d]);
-      if (to === at) return;
-      at = to; moves++; draw(); ctx.sound('slide');
-      if (at !== l.goal) return;
+      const from = at, to = slide(l, at, DIRS[d]);
+      if (to === at) return void (queue.length && go(queue.shift()));
+      at = to; moves++; count(); ctx.sound('slide'); busy = true;
+      glide(from, to, DIRS[d], arrived);
+    };
+    const arrived = () => {
+      const l = levels[n];
+      busy = false;
+      if (at !== l.goal) return void (queue.length && go(queue.shift()));
       ctx.good(ctx.el.querySelector('.ice'));
       total += (100 / 3) * clamp(1 - 0.06 * (moves - l.best), 0.4, 1);
       busy = true;

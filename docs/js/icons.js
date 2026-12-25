@@ -9,6 +9,7 @@ const art = {
   calza: '<path d="M15 5h17v20l9 7c4 4 1 11-5 11H24c-6 0-9-4-9-9z" fill="#d0103a"/><path d="M12 3h23v9H12z" fill="#fff" stroke="#e7b9c3"/>',
   fiocco: '<g stroke="#2a9fc9" stroke-width="4" stroke-linecap="round"><path d="M24 4v40M7 14l34 20M41 14L7 34"/><path d="M19 8l5 4 5-4M19 40l5-4 5 4M8 21l6-3-1-6M40 27l-6 3 1 6M40 21l-6-3 1-6M8 27l6 3-1 6" fill="none" stroke-width="3"/></g>',
   regalo: '<path d="M6 19h36v25H6z" fill="#0f8b8d"/><path d="M3 13h42v9H3z" fill="#13adaf"/><path d="M20 13h8v31h-8z" fill="#ffcf33"/><path d="M24 13C12 13 11 3 17 4c4 0 7 9 7 9s3-9 7-9c6-1 5 9-7 9z" fill="none" stroke="#ffcf33" stroke-width="3.500"/>',
+  'regalo-oro': '<path d="M6 19h36v25H6z" fill="#f2a900"/><path d="M3 13h42v9H3z" fill="#ffcf33"/><path d="M20 13h8v31h-8z" fill="#d0103a"/><path d="M24 13C12 13 11 3 17 4c4 0 7 9 7 9s3-9 7-9c6-1 5 9-7 9z" fill="none" stroke="#d0103a" stroke-width="3.500"/>',
   candela: '<path d="M16 20h16v24H16z" fill="#ff8fa6"/><path d="M24 3c7 8 5 14 0 14s-7-6 0-14z" fill="#ffb300"/><path d="M12 41h24v4H12z" fill="#7a4520"/>',
   guanto: '<path d="M14 34V16c0-14 19-14 19 0v5l4-3c5-3 9 3 5 7l-9 9z" fill="#7b4bb3"/><path d="M12 33h22v11H12z" fill="#fff" stroke="#cdb8e6"/>',
   pupazzo: '<circle cx="24" cy="33" r="13" fill="#fff" stroke="#9db7c9" stroke-width="1.500"/><circle cx="24" cy="15" r="9" fill="#fff" stroke="#9db7c9" stroke-width="1.500"/><path d="M15 23h18v5H15z" fill="#d0103a"/><circle cx="21" cy="13" r="1.500"/><circle cx="27" cy="13" r="1.500"/><path d="M24 16l8 2-8 2z" fill="#f28c28"/>',
